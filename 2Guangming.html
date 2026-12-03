@@ -354,7 +354,7 @@ function addLight(targetId = 'light'){
   const html = `
   <div class="item">
     <label>姓名</label><input class="n">
-    <label>民國出生年</label><input class="y" type="number">
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">
     <label>類型(同一人不同類型燈名，請填兩次)</label>
     <select class="t">
       <option value="文昌">文昌</option>
@@ -386,7 +386,7 @@ function addPetLight(){
   const html = `
   <div class="item">
     <label>寵物姓名</label><input class="n">
-    <label>民國出生年</label><input class="y" type="number">
+    <label>民國出生年(只填年份例如：100)</label><input class="y" type="number">
     <label>品種</label>
     <select class="t" onchange="togglePetSpecies(this)">
       <option value="貓">貓</option>
@@ -406,7 +406,7 @@ function addPeace5M(){
   document.getElementById('peace5M').insertAdjacentHTML('beforeend',`
   <div class="item">
     <label>姓名</label><input class="n"> 
-    <label>民國出生年</label><input class="y" type="number">   
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">   
     <label>斗別</label>
     <select class="t" onchange="peaceWarn(this)">
       <option value="大上帝">大上帝(已經額滿)</option>
@@ -424,7 +424,7 @@ function addPeace6T(){
   document.getElementById('peace6T').insertAdjacentHTML('beforeend',`
   <div class="item">
     <label>姓名</label><input class="n"> 
-    <label>民國出生年</label><input class="y" type="number">   
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">   
     <label>斗別</label>
     <select class="t">
       <option value="玄天上帝">玄天上帝</option> 
@@ -441,7 +441,7 @@ function addPeace5T(){
   document.getElementById('peace5T').insertAdjacentHTML('beforeend',`
   <div class="item">
     <label>姓名</label><input class="n">
-    <label>民國出生年</label><input class="y" type="number">    
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">    
     <label>斗別</label>
     <select class="t">
       <option value="天上聖母">天上聖母</option> 
@@ -462,7 +462,7 @@ function addPeace3T(){
   document.getElementById('peace3T').insertAdjacentHTML('beforeend',`
   <div class="item">
     <label>姓名</label><input class="n">  
-    <label>民國出生年</label><input class="y" type="number">  
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">  
     <label>斗別</label>
     <select class="t">
       <option value="陳靖姑">陳靖姑</option>  
@@ -483,7 +483,7 @@ function addPeace1T(){
   document.getElementById('peace1T').insertAdjacentHTML('beforeend',`
   <div class="item">
     <label>姓名</label><input class="n">   
-    <label>民國出生年</label><input class="y" type="number"> 
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number"> 
     <label>斗別</label>
     <select class="t">
       <option value="福德正神">福德正神</option>           
@@ -502,7 +502,7 @@ function addSimple(id){
   const html = `
   <div class="item">
     <label>姓名</label><input class="n">
-    <label>民國出生年</label><input class="y" type="number">
+    <label>民國出生年(只填年份例如：63)</label><input class="y" type="number">
     ${removeBtnHtml}
   </div>`;
   document.getElementById(id).insertAdjacentHTML('beforeend', html);
