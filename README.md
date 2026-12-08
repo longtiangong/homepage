@@ -83,3 +83,34 @@ python3 -m http.server 8000
 `apps-script/README.md` 說明行政入口的部署方式及限制。入口以 Apps Script 驗證管理密碼後顯示行政系統連結；登入只保護入口頁面，並不會限制連結目標服務本身的直接存取。
 
 修改 `apps-script/AdminPortal.html` 後，還必須將變更同步至 Google Apps Script 專案中的 `AdminPortal` HTML 檔案，並依 Apps Script 部署流程更新網頁應用程式；只修改此儲存庫中的檔案不會自動更新已部署入口。管理密碼應設定在 Apps Script 指令碼屬性中，切勿提交密碼或其他私密憑證。
+
+## 祭改報名、收入表與收據整合
+
+`1Jigai.html` 會使用 `Jigaisu.gs` 查詢信徒地址與祭改金額，送出時寫入原本綁定試算表的「祭改」工作表及收入表，並建立收據 PDF/連結。部署前請將 `Jigaisu.gs` 同步到原祭改 Apps Script 專案，並在 Apps Script「專案設定 → 指令碼屬性」設定以下屬性；屬性值只放在 Apps Script，不要提交至 Git 或寫入 HTML：
+
+| 指令碼屬性 | 用途 |
+| --- | --- |
+| `SHEET_INCOME_ID` | 收入表試算表 ID |
+| `SHEET_CATEGORY_ID` | 收入科目金額試算表 ID |
+| `SHEET_2026_JIGAI_ID` | 2026 年祭改歷史資料試算表 ID |
+| `SHEET_BELIEVER_ID` | 信徒資料總表試算表 ID |
+| `RECEIPT_PDF_FOLDER_ID` | 收據 PDF 存放資料夾 ID |
+| `GAS_WEB_APP_URL` | 此 Apps Script 網頁應用程式 `/exec` 網址 |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot token |
+| `TELEGRAM_CHAT_ID` | Telegram 通知對象 |
+
+若試算表含多個分頁，可另外設定 `SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`、`SHEET_2026_JIGAI_TAB` 指定分頁名稱；未設定時收入表使用作用中的分頁，其餘資料表優先使用上述預設分頁名稱，找不到時才使用作用中的分頁。
+
+試算表欄位與工作表需求：
+
+- 原祭改 Apps Script 必須有「祭改」工作表；此頁沿用原本寫入欄位：時間、聯絡人、電話、祭改內容、新增/更新內容、總金額。
+- 收入表目標工作表的第一列需依序為：`收據編號、開立時間、姓名、地址、辦理項目、科目、規格、金額(元)、選項人數、系統備註、經手人備註、PDF連結、收入日期、經手人`。若工作表有標題，程式會核對欄位後才寫入。
+- 收入科目金額工作表需有 `科目、規格、金額(元)` 標題，並有「祭改／祭改」項目；報名頁顯示金額及後端計算都以此表為準。
+- 信徒資料表使用「信徒資料總表」工作表（若不存在則使用目前作用中的工作表）；A 欄為手機、D 欄為姓名，地址欄標題需為「地址」或「住址」。地址查詢會用姓名與手機比對。
+- 2026 歷史表使用「2026年正月祭改」工作表（若不存在則使用目前作用中的工作表）；依 B 欄地址、D 欄姓名作為同手機家庭的歷史地址備援。
+
+請確認 Apps Script 執行身分有上述試算表的讀寫權限及 PDF 資料夾的建立檔案權限，再部署為網頁應用程式並更新 `/exec` 部署版本。`GAS_WEB_APP_URL` 也必須與 `1Jigai.html` 內的 `GAS_WEB_APP_URL` 完全相同；若部署網址改變，兩處都要更新。收據 PDF 目前設定為「知道連結的任何人可檢視」，因 QR/收據連結需能由信徒開啟；PDF 含姓名與地址，若不接受此存取方式，請先勿啟用，改採登入或其他受限收據交付方式。
+
+地址查詢是提供靜態報名頁使用的公開端點，以姓名及手機精確比對後回傳地址；知道兩項資料的人可直接呼叫此端點。若此存取模型不符合信徒資料的隱私要求，請勿部署公開報名頁，應先改成具登入/驗證的後端查詢。
+
+LINE 維持原有官方帳號預填訊息流程：送出資料成功後會開啟含收據編號與連結的 LINE 訊息，使用者仍需在 LINE 中確認傳送；這不是伺服器直接推播。此頁不會把 Google Sheet ID、Telegram token 或 API key 放入瀏覽器；`receipt.py` 既有的 Streamlit secrets/API 設定仍由該服務自行使用。
