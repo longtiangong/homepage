@@ -382,7 +382,6 @@ function submitRegistration_(data) {
         `地址：${address}`,
         `報名人員：${names.join("、")}`,
         `祭改人數：${count} 人，金額：${totalAmount} 元`,
-        `收據 QR Code 連結：${qrUrl}`,
         `收據 PDF：${pdfFile.getUrl()}`
       ].join("\n")
     );
