@@ -586,6 +586,15 @@ function parseNames_(value) {
   return names.map(name => String(name || "").trim()).filter(Boolean);
 }
 
+function buildReceiptQrUrl_(webAppUrl, receiptNo) {
+  const baseUrl = String(webAppUrl || "").trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(baseUrl)) {
+    throw new Error("GAS_WEB_APP_URL 必須是有效的 Apps Script /exec 網址。");
+  }
+  const separator = baseUrl.indexOf("?") >= 0 ? "&" : "?";
+  return `${baseUrl}${separator}receipt=${encodeURIComponent(receiptNo)}`;
+}
+
 function createReceiptNo_(incomeSheet, date) {
   const datePrefix = formatDate_(date).replace(/-/g, "");
   const lastRow = incomeSheet.getLastRow();
