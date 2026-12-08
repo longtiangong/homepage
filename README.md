@@ -86,7 +86,7 @@ python3 -m http.server 8000
 
 ## 祭改報名、收入表與收據整合
 
-`1Jigai.html` 會使用 `Jigaisu.gs` 查詢信徒地址與祭改金額，送出時寫入原本綁定試算表的「祭改」工作表及收入表，並建立收據 PDF/連結。部署前請將 `Jigaisu.gs` 同步到原祭改 Apps Script 專案，並在 Apps Script「專案設定 → 指令碼屬性」設定以下屬性；屬性值只放在 Apps Script，不要提交至 Git 或寫入 HTML：
+`1Jigai.html` 會使用 `Jigaisu.gs` 查詢信徒地址與祭改金額，送出時寫入原本綁定試算表的「祭改」工作表及收入表，並建立收據 PDF/連結。收據 PDF 為 A5 直式「收執聯／存根聯」上下雙聯，含 QR Code、收訖欄及龍天宮印章；收據編號採每日三碼流水號（如 `LTG-20261208-001`，每日由 `001` 起，最多 `999` 筆）。部署前請將 `Jigaisu.gs` 同步到原祭改 Apps Script 專案，並在 Apps Script「專案設定 → 指令碼屬性」設定以下屬性；屬性值只放在 Apps Script，不要提交至 Git 或寫入 HTML：
 
 | 指令碼屬性 | 用途 |
 | --- | --- |

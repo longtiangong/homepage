@@ -303,6 +303,8 @@ function submitRegistration_(data) {
         issuedAt,
         primaryName,
         address,
+        handler: "LTG官方Line",
+        handlerNote: "祭改報名系統自動產生",
         count,
         totalAmount,
         systemNote,
@@ -586,57 +588,82 @@ function parseNames_(value) {
 
 function createReceiptNo_(incomeSheet, date) {
   const datePrefix = formatDate_(date).replace(/-/g, "");
-  const receiptColumn = incomeSheet.getRange("A:A");
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const randomNumber = Utilities.getUuid().replace(/-/g, "").toUpperCase();
-    const receiptNo = `LTG-${datePrefix}-${randomNumber}`;
-    if (!receiptColumn.createTextFinder(receiptNo).matchEntireCell(true).findNext()) {
-      return receiptNo;
-    }
+  const lastRow = incomeSheet.getLastRow();
+  let latestSerial = 0;
+  if (lastRow > 1) {
+    const receiptNumbers = incomeSheet
+      .getRange(2, 1, lastRow - 1, 1)
+      .getDisplayValues();
+    const prefix = `LTG-${datePrefix}-`;
+    receiptNumbers.forEach(row => {
+      const receiptNo = String(row[0] || "");
+      if (!receiptNo.startsWith(prefix)) {
+        return;
+      }
+      const match = receiptNo.match(/^LTG-\d{8}-(\d{3})$/);
+      if (match) {
+        latestSerial = Math.max(latestSerial, Number(match[1]));
+      }
+    });
   }
-  throw new Error("無法產生唯一收據編號，請稍後再試。");
-}
-
-function buildReceiptQrUrl_(webAppUrl, receiptNo) {
-  const separator = webAppUrl.indexOf("?") >= 0 ? "&" : "?";
-  return `${webAppUrl}${separator}receipt=${encodeURIComponent(receiptNo)}`;
+  if (latestSerial >= 999) {
+    throw new Error("今日收據流水號已達 999 筆上限。");
+  }
+  return `LTG-${datePrefix}-${String(latestSerial + 1).padStart(3, "0")}`;
 }
 
 function createRegistrationPdf_(folderId, receipt) {
-  const escaped = {
-    receiptNo: htmlEscape_(receipt.receiptNo),
-    issuedAt: htmlEscape_(receipt.issuedAt),
-    primaryName: htmlEscape_(receipt.primaryName),
-    address: htmlEscape_(receipt.address),
-    count: htmlEscape_(receipt.count),
-    totalAmount: htmlEscape_(receipt.totalAmount),
-    systemNote: htmlEscape_(receipt.systemNote),
-    qrUrl: htmlEscape_(receipt.qrUrl)
-  };
+  const fields = [
+    ["開立時間", receipt.issuedAt],
+    ["收據編號", receipt.receiptNo],
+    ["信徒姓名", receipt.primaryName],
+    ["地址", receipt.address || "無"],
+    ["辦理項目", "收入"],
+    ["科目", SETTINGS.subject],
+    ["規格", SETTINGS.specification],
+    ["收到金額", `NT$ ${Number(receipt.totalAmount).toLocaleString("en-US")}`],
+    ["選項人數", receipt.count],
+    ["系統備註", receipt.systemNote || "無"],
+    ["經手人", receipt.handler || "未填"],
+    ["經手人備註", receipt.handlerNote || "無"]
+  ];
+  const fieldMarkup = fields.map(([label, value]) =>
+    `<p><b>${htmlEscape_(label)}：</b>${htmlEscape_(value).replace(/\n/g, "；")}</p>`
+  ).join("");
+  const qrSvg = createQrSvg_(receipt.qrUrl);
+  const copyMarkup = title => `
+    <section class="receipt-copy">
+      <h1>龍天宮 ${title}</h1>
+      <div class="copy-content">
+        <div class="receipt-fields">${fieldMarkup}</div>
+        ${qrSvg}
+      </div>
+      <div class="signature">
+        <span><b>收訖/蓋章：</b><i></i></span>
+        <span class="seal">龍天宮<br>管委會</span>
+      </div>
+    </section>`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    body{font-family:Arial,"Noto Sans TC",sans-serif;color:#222;padding:36px}
-    h1{text-align:center;color:#7a1f24;margin-bottom:28px}
-    table{width:100%;border-collapse:collapse}
-    th,td{border:1px solid #999;padding:12px;text-align:left;font-size:15px}
-    th{width:25%;background:#f7f2e9}
-    .amount{font-size:22px;font-weight:bold;color:#7a1f24}
-    .qr{margin-top:24px;word-break:break-all}
-  </style></head><body>
-    <h1>中壢龍天宮 收入收據</h1>
-    <table>
-      <tr><th>收據編號</th><td>${escaped.receiptNo}</td></tr>
-      <tr><th>開立時間</th><td>${escaped.issuedAt}</td></tr>
-      <tr><th>姓名</th><td>${escaped.primaryName}</td></tr>
-      <tr><th>地址</th><td>${escaped.address}</td></tr>
-      <tr><th>辦理項目</th><td>收入</td></tr>
-      <tr><th>科目／規格</th><td>祭改／祭改</td></tr>
-      <tr><th>選項人數</th><td>${escaped.count}</td></tr>
-      <tr><th>系統備註</th><td>${escaped.systemNote}</td></tr>
-      <tr><th>金額</th><td class="amount">NT$ ${escaped.totalAmount}</td></tr>
-    </table>
-    <p class="qr">收據 QR Code 連結：<br><a href="${escaped.qrUrl}">${escaped.qrUrl}</a></p>
-    <p>繳款時請提供收據編號或出示收據 QR Code 連結。</p>
-  </body></html>`;
+    @page{size:A5 portrait;margin:0}
+    *{box-sizing:border-box}
+    html,body{width:148mm;height:210mm;margin:0;padding:0}
+    body{font-family:Arial,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif;color:#333}
+    .page{width:148mm;height:210mm;padding:7mm;display:grid;grid-template-rows:minmax(0,1fr) 4mm minmax(0,1fr);page-break-inside:avoid}
+    .receipt-copy{position:relative;min-height:0;padding:5mm 4mm 18mm;border:1px solid #8B0000;background:#FFFDF0;overflow:hidden}
+    h1{margin:0 0 3mm;text-align:center;color:#8B0000;font-size:13pt;font-weight:normal}
+    .copy-content{display:flex;align-items:flex-start;justify-content:space-between;gap:2mm}
+    .receipt-fields{min-width:0;flex:1}
+    .receipt-fields p{margin:0 0 1mm;font-size:8pt;line-height:1.2;overflow-wrap:anywhere}
+    .qr-code{width:34mm;height:34mm;flex:0 0 34mm}
+    .signature{position:absolute;right:4mm;bottom:3mm;left:4mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:8pt}
+    .signature i{display:inline-block;width:29mm;margin-left:2mm;border-bottom:1px solid #8B0000}
+    .seal{display:flex;width:16mm;height:16mm;align-items:center;justify-content:center;border:3px double #B22222;color:#B22222;font-size:8pt;font-weight:bold;text-align:center}
+    .cut-line{border-top:1px dashed #8B0000}
+  </style></head><body><main class="page">
+    ${copyMarkup("收執聯")}
+    <div class="cut-line"></div>
+    ${copyMarkup("存根聯")}
+  </main></body></html>`;
   const pdfBlob = Utilities
     .newBlob(html, "text/html", `${receipt.receiptNo}.html`)
     .getAs(MimeType.PDF)
@@ -644,6 +671,231 @@ function createRegistrationPdf_(folderId, receipt) {
   const file = DriveApp.getFolderById(folderId).createFile(pdfBlob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return file;
+}
+
+function createQrSvg_(text) {
+  const version = 8;
+  const size = version * 4 + 17;
+  const bytes = String(text).split("").map(character => character.charCodeAt(0));
+  if (bytes.some(byte => byte > 127) || bytes.length > 152) {
+    throw new Error("收據 QR Code 連結長度超出目前可產生的範圍。");
+  }
+
+  const bits = [];
+  appendQrBits_(bits, 0x4, 4);
+  appendQrBits_(bits, bytes.length, 8);
+  bytes.forEach(byte => appendQrBits_(bits, byte, 8));
+  const dataBitCapacity = 154 * 8;
+  for (let index = 0; index < Math.min(4, dataBitCapacity - bits.length); index += 1) {
+    bits.push(0);
+  }
+  while (bits.length % 8) {
+    bits.push(0);
+  }
+  const dataCodewords = [];
+  for (let index = 0; index < bits.length; index += 8) {
+    dataCodewords.push(bitsToNumber_(bits, index, 8));
+  }
+  for (let pad = 0; dataCodewords.length < 154; pad += 1) {
+    dataCodewords.push(pad % 2 === 0 ? 0xEC : 0x11);
+  }
+
+  const blocks = [
+    dataCodewords.slice(0, 38),
+    dataCodewords.slice(38, 76),
+    dataCodewords.slice(76, 115),
+    dataCodewords.slice(115, 154)
+  ];
+  const errorBlocks = blocks.map(block => qrErrorCorrection_(block, 22));
+  const codewords = [];
+  for (let index = 0; index < 39; index += 1) {
+    blocks.forEach(block => {
+      if (index < block.length) {
+        codewords.push(block[index]);
+      }
+    });
+  }
+  for (let index = 0; index < 22; index += 1) {
+    errorBlocks.forEach(block => codewords.push(block[index]));
+  }
+  if (codewords.length !== 242) {
+    throw new Error("QR Code 編碼長度不正確。");
+  }
+
+  const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+  const setFunction = (x, y, dark) => {
+    matrix[y][x] = Boolean(dark);
+  };
+  for (let index = 0; index < size; index += 1) {
+    if (matrix[6][index] === null) {
+      setFunction(index, 6, index % 2 === 0);
+    }
+    if (matrix[index][6] === null) {
+      setFunction(6, index, index % 2 === 0);
+    }
+  }
+
+  [6, 24, 42].forEach(centerY => {
+    [6, 24, 42].forEach(centerX => {
+      if (
+        (centerX === 6 && centerY === 6) ||
+        (centerX === 42 && centerY === 6) ||
+        (centerX === 6 && centerY === 42)
+      ) {
+        return;
+      }
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          setFunction(
+            centerX + dx,
+            centerY + dy,
+            Math.max(Math.abs(dx), Math.abs(dy)) !== 1
+          );
+        }
+      }
+    });
+  });
+
+  const drawFinder = (centerX, centerY) => {
+    for (let dy = -1; dy <= 7; dy += 1) {
+      for (let dx = -1; dx <= 7; dx += 1) {
+        const x = centerX + dx;
+        const y = centerY + dy;
+        if (x < 0 || y < 0 || x >= size || y >= size) {
+          continue;
+        }
+        const inside = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
+        const distance = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+        setFunction(x, y, inside && distance !== 2);
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(size - 7, 0);
+  drawFinder(0, size - 7);
+
+  const formatData = 0;
+  let formatRemainder = formatData;
+  for (let index = 0; index < 10; index += 1) {
+    formatRemainder =
+      (formatRemainder << 1) ^ (((formatRemainder >>> 9) & 1) * 0x537);
+  }
+  const formatBits = ((formatData << 10) | formatRemainder) ^ 0x5412;
+  for (let index = 0; index <= 5; index += 1) {
+    setFunction(8, index, ((formatBits >>> index) & 1) !== 0);
+  }
+  setFunction(8, 7, ((formatBits >>> 6) & 1) !== 0);
+  setFunction(8, 8, ((formatBits >>> 7) & 1) !== 0);
+  setFunction(7, 8, ((formatBits >>> 8) & 1) !== 0);
+  for (let index = 9; index < 15; index += 1) {
+    setFunction(14 - index, 8, ((formatBits >>> index) & 1) !== 0);
+  }
+  for (let index = 0; index < 8; index += 1) {
+    setFunction(size - 1 - index, 8, ((formatBits >>> index) & 1) !== 0);
+  }
+  for (let index = 8; index < 15; index += 1) {
+    setFunction(8, size - 15 + index, ((formatBits >>> index) & 1) !== 0);
+  }
+  setFunction(8, size - 8, true);
+
+  let versionRemainder = version;
+  for (let index = 0; index < 12; index += 1) {
+    versionRemainder =
+      (versionRemainder << 1) ^ (((versionRemainder >>> 11) & 1) * 0x1F25);
+  }
+  const versionBits = (version << 12) | versionRemainder;
+  for (let index = 0; index < 18; index += 1) {
+    const bit = ((versionBits >>> index) & 1) !== 0;
+    const a = size - 11 + (index % 3);
+    const b = Math.floor(index / 3);
+    setFunction(a, b, bit);
+    setFunction(b, a, bit);
+  }
+
+  const dataBits = [];
+  codewords.forEach(codeword => appendQrBits_(dataBits, codeword, 8));
+  let bitIndex = 0;
+  let upward = true;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) {
+      right -= 1;
+    }
+    for (let vert = 0; vert < size; vert += 1) {
+      const y = upward ? size - 1 - vert : vert;
+      for (let offset = 0; offset < 2; offset += 1) {
+        const x = right - offset;
+        if (matrix[y][x] !== null) {
+          continue;
+        }
+        let dark = bitIndex < dataBits.length && dataBits[bitIndex] === 1;
+        bitIndex += 1;
+        if ((x + y) % 2 === 0) {
+          dark = !dark;
+        }
+        matrix[y][x] = dark;
+      }
+    }
+    upward = !upward;
+  }
+  if (bitIndex < dataBits.length) {
+    throw new Error("QR Code 矩陣空間不足。");
+  }
+
+  const path = [];
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (matrix[y][x]) {
+        path.push(`M${x + 4} ${y + 4}h1v1h-1z`);
+      }
+    }
+  }
+  return `<svg class="qr-code" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size + 8} ${size + 8}" shape-rendering="crispEdges" role="img" aria-label="收據 QR Code"><rect width="100%" height="100%" fill="#fff"/><path d="${path.join("")}" fill="#000"/></svg>`;
+}
+
+function appendQrBits_(bits, value, length) {
+  for (let index = length - 1; index >= 0; index -= 1) {
+    bits.push((value >>> index) & 1);
+  }
+}
+
+function bitsToNumber_(bits, offset, length) {
+  let value = 0;
+  for (let index = 0; index < length; index += 1) {
+    value = (value << 1) | bits[offset + index];
+  }
+  return value;
+}
+
+function qrMultiply_(left, right) {
+  let product = 0;
+  for (let index = 7; index >= 0; index -= 1) {
+    product = (product << 1) ^ ((product >>> 7) * 0x11D);
+    product ^= ((right >>> index) & 1) * left;
+  }
+  return product;
+}
+
+function qrErrorCorrection_(data, degree) {
+  let generator = [1];
+  let root = 1;
+  for (let rootIndex = 0; rootIndex < degree; rootIndex += 1) {
+    const next = Array(generator.length + 1).fill(0);
+    generator.forEach((coefficient, index) => {
+      next[index] ^= coefficient;
+      next[index + 1] ^= qrMultiply_(coefficient, root);
+    });
+    generator = next;
+    root = qrMultiply_(root, 2);
+  }
+  const result = Array(degree).fill(0);
+  data.forEach(value => {
+    const factor = value ^ result.shift();
+    result.push(0);
+    for (let index = 0; index < degree; index += 1) {
+      result[index] ^= qrMultiply_(generator[index + 1], factor);
+    }
+  });
+  return result;
 }
 
 function sendTelegramMessage_(botToken, chatId, message) {
