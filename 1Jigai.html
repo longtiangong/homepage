@@ -658,7 +658,7 @@ async function sendLine() {
 
     currentSubmissionId = '';
     lineMessage += `────────────\n合計金額：${grandTotal} 元\n`;
-    lineMessage += `收據編號：${result.receiptNo}\n收據 QR Code 連結：${result.qrUrl}\n收據 PDF：${result.pdfUrl}`;
+    lineMessage += `收據編號：${result.receiptNo}\n收據 PDF：${result.pdfUrl}`;
     const lineUrl = `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(lineMessage)}`;
     const telegramNotice = result.telegramStatus === 'success'
       ? ''
