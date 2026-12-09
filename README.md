@@ -115,4 +115,38 @@ python3 -m http.server 8000
 
 LINE 維持原有官方帳號預填訊息流程：送出資料成功後會開啟含收據編號與連結的 LINE 訊息，使用者仍需在 LINE 中確認傳送；這不是伺服器直接推播。此頁不會把 Google Sheet ID、Telegram token 或 API key 放入瀏覽器；`receipt.py` 既有的 Streamlit secrets/API 設定仍由該服務自行使用。
 
-LINE和TELEGRAM傳送部份移除收據 QR Code 連結
+LINE和TELEGRAM傳送部份移除收據 QR Code 連結但保留收據 PDF連結
+
+## 南巡／北巡進香報名、收入表與收據整合
+
+`3Jinxiang_South.html` 與 `7Jinxiang_North.html` 共用 `GAS/JinxiangSN.gs`。
+送出時會依南巡／北巡類別寫入對應進香工作表及收入表，建立收據編號與 A5 雙聯 PDF，
+並在 LINE 訊息與 Telegram 通知中附上收據編號及收據 PDF 連結，不附 QR Code 連結。
+
+部署前請將 `GAS/JinxiangSN.gs` 同步至共用進香 Apps Script 專案，並在
+Apps Script「專案設定 → 指令碼屬性」設定：
+
+| 指令碼屬性 | 用途 |
+| --- | --- |
+| `GAS_WEB_APP_URL_JINXIANG` | 此進香 Apps Script 的 `/exec` 網址 |
+| `GAS_API_KEY` | API 金鑰保留設定；進香網頁公開報名端點不會將金鑰放入瀏覽器 |
+| `SHEET_INCOME_ID` | 收入表試算表 ID |
+| `SHEET_CATEGORY_ID` | 收入科目金額試算表 ID |
+| `SHEET_SOUTH_JINXIANG_ID` | 南巡進香報名試算表 ID |
+| `SHEET_NORTH_JINXIANG_ID` | 北巡進香報名試算表 ID |
+| `SHEET_BELIEVER_ID` | 信徒資料總表試算表 ID |
+| `RECEIPT_PDF_FOLDER_ID` | 收據 PDF 存放資料夾 ID |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot token |
+| `TELEGRAM_CHAT_ID` | Telegram 通知對象 |
+
+可選分頁名稱屬性：
+`SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`、
+`SHEET_SOUTH_JINXIANG_TAB`、`SHEET_NORTH_JINXIANG_TAB`。
+
+收入科目金額工作表需包含科目、規格及金額欄位，建議使用：
+
+- 科目：`法會進香報名`，規格：`南巡進香`
+- 科目：`法會進香報名`，規格：`北巡進香`
+
+南北巡報名試算表可分別使用「南巡進香」及「北巡進香」分頁；若未設定分頁名稱，
+程式會優先使用對應預設分頁，找不到時使用作用中的分頁。但保留收據 PDF連結
