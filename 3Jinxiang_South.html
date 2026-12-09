@@ -124,6 +124,10 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <input id="contactName" type="text" placeholder="請輸入聯絡人姓名" required>
 <label for="phone">聯絡電話</label>
 <input id="phone" type="tel" maxlength="10" pattern="^09\d{8}$" title="請輸入以 09 開頭且共 10 碼的手機號碼" placeholder="例如：0912345678" required>
+<label for="contactAddress">聯絡地址</label>
+<input id="contactAddress" type="text" list="addressOptions" placeholder="請輸入或選擇地址" required>
+<datalist id="addressOptions"></datalist>
+<div id="addressMsg" class="phone-msg" style="color:#555;">請填寫地址；查無資料時可手動輸入。</div>
 <div id="phoneMsg" class="phone-msg" style="color:#d9534f;">※ 請先填寫聯絡人姓名與正確電話（09開頭共10碼），才能往下填寫</div>
 </div>
 
@@ -210,11 +214,74 @@ function checkSiteSchedule() {
 checkSiteSchedule();
 const scheduleTimer = setInterval(checkSiteSchedule, 1000);
 
+const GAS_WEB_APP_URL = '待設定：GAS_WEB_APP_URL_JINXIANG';
+let registrationPriceReady = false;
+const ROUTE = 'south';
+
+function gasJsonp(parameters, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `jinxiangCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('連線逾時，請稍後再試。'));
+    }, timeoutMs);
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+    window[callbackName] = result => {
+      cleanup();
+      resolve(result);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('無法連線至進香報名服務，請稍後再試。'));
+    };
+    script.src = `${GAS_WEB_APP_URL}?${new URLSearchParams({...parameters, callback: callbackName})}`;
+    document.head.appendChild(script);
+  });
+}
+
+function scheduleAddressLookup() {
+  const name = contactNameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  const version = ++addressLookupVersion;
+  clearTimeout(addressLookupTimer);
+  if (!name || !phoneRegex.test(phone)) return;
+  addressMsg.textContent = '正在查詢信徒地址…';
+  addressLookupTimer = setTimeout(async () => {
+    try {
+      const result = await gasJsonp({action: 'lookupAddress', route: ROUTE, contactName: name, phone});
+      if (version !== addressLookupVersion) return;
+      if (result.status !== 'success') throw new Error(result.message || '地址查詢失敗。');
+      const addresses = Array.isArray(result.addresses) ? result.addresses : [];
+      addressOptions.replaceChildren(...addresses.map(address => {
+        const option = document.createElement('option');
+        option.value = address;
+        return option;
+      }));
+      if (addresses.length && !addressInput.value) addressInput.value = addresses[0];
+      addressMsg.textContent = addresses.length
+        ? '已帶入信徒地址，可自行修改或選擇其他地址。'
+        : '查無信徒地址，請手動填寫。';
+    } catch (error) {
+      if (version === addressLookupVersion) addressMsg.textContent = `${error.message}請手動填寫地址。`;
+    }
+  }, 500);
+}
+
 // # *11161750 聯絡電話只限10碼，開頭要09：聯絡資料即時驗證與解鎖控制
 const phoneRegex = /^09\d{8}$/;
 const contactNameInput = document.getElementById('contactName');
 const phoneInput = document.getElementById('phone');
 const phoneMsg = document.getElementById('phoneMsg');
+const addressInput = document.getElementById('contactAddress');
+const addressOptions = document.getElementById('addressOptions');
+const addressMsg = document.getElementById('addressMsg');
+let addressLookupTimer;
+let addressLookupVersion = 0;
 
 function checkContactValidation() {
   // 自動過濾掉電話中的非數字字元
@@ -256,8 +323,8 @@ function checkContactValidation() {
       btn.disabled = false;
       btn.textContent = '＋ 新增';
     });
-    submitBtn.disabled = false;
-    submitBtn.textContent = '送出並傳送 LINE';
+    submitBtn.disabled = !registrationPriceReady;
+    submitBtn.textContent = registrationPriceReady ? '送出並傳送 LINE' : '金額載入中，請稍候';
   } else {
     lockableSections.forEach(sec => sec.classList.add('section-locked'));
     lockableFields.forEach(field => field.disabled = true);
@@ -272,9 +339,29 @@ function checkContactValidation() {
 
 contactNameInput.addEventListener('input', checkContactValidation);
 phoneInput.addEventListener('input', checkContactValidation);
+contactNameInput.addEventListener('input', scheduleAddressLookup);
+phoneInput.addEventListener('input', scheduleAddressLookup);
 
 const YEAR=2027;
-const PRICE={Jinxiang:2500};
+const PRICE={Jinxiang:0};
+
+async function loadRegistrationConfig() {
+  try {
+    const result = await gasJsonp({action:'getRegistrationConfig', route:ROUTE});
+    const unitAmount = Number(result.unitAmount);
+    if (result.status !== 'success' || !Number.isInteger(unitAmount) || unitAmount <= 0) {
+      throw new Error(result.message || '進香金額設定無效。');
+    }
+    PRICE.Jinxiang = unitAmount;
+    registrationPriceReady = true;
+    document.querySelector('.lockable-section h2').innerHTML = `🚩 進香（每人${unitAmount} 元）`;
+    calc();
+    checkContactValidation();
+  } catch (error) {
+    alert(`無法取得南巡進香金額：${error.message}`);
+  }
+}
+loadRegistrationConfig();
 
 // 修正：第四個字改回「丁」
 const stems=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
@@ -370,133 +457,105 @@ function calc(){
 document.body.addEventListener("input",calc);
 
 // ===== LINE送出 =====
-function sendLine(){
+let currentSubmissionId = '';
+function createSubmissionId() {
+  return window.crypto?.randomUUID ? window.crypto.randomUUID() :
+    `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+async function waitForSubmission(requestId) {
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    try {
+      const result = await gasJsonp({action:'checkSubmission', requestId}, 5000);
+      if (result.status !== 'pending') return result;
+    } catch (error) {}
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error('目前仍未收到報名結果，請稍後使用相同頁面重試，避免重複報名。');
+}
 
-  // 先重新計算
-  calc();
-
-  // # *11161750 聯絡電話只限10碼，開頭要09：送出前再次驗證姓名與電話格式
-  const contactNameVal = document.getElementById('contactName').value.trim();
-  const phoneVal = document.getElementById('phone').value.trim();
-
-  if(!contactNameVal || !phoneVal){
-    alert("請填寫聯絡人姓名與聯絡電話");
+async function sendLine() {
+  const contactNameVal = contactNameInput.value.trim();
+  const phoneVal = phoneInput.value.trim();
+  const addressVal = addressInput.value.trim();
+  if (!contactNameVal || !phoneRegex.test(phoneVal)) {
+    alert('請填寫聯絡人姓名與正確的 09 開頭 10 碼手機號碼。');
     return;
   }
-
-  if(!phoneRegex.test(phoneVal)){
-    alert("聯絡電話只限10碼，開頭要09");
-    document.getElementById('phone').focus();
+  if (!addressVal) {
+    alert('請填寫聯絡人地址；若查無資料，請手動輸入。');
+    addressInput.focus();
     return;
   }
-
-  let m=`【龍天宮 ${YEAR} 年度 南巡進香報名表】\n`;
-  m += `聯絡人：${contactNameVal}\n`;
-  m += `電話：${phoneVal}\n`;
-  m += `────────────\n`;
-
-  let grandTotal = Number(document.getElementById('grand').innerText);
-
-  // ===== 進香 =====
-  let categoryTotal = 0;
-  let index = 1;
-
-  document.querySelectorAll("#Jinxiang .item").forEach(item=>{
-    const name=item.querySelector(".n")?.value?.trim();
-    const year=item.querySelector(".y")?.value?.trim();
-    // 修正：Class 名稱要跟 HTML 模板對齊 (.B 與 .I)
-    const BD=item.querySelector(".B")?.value?.trim() || '無';
-    const TWID=item.querySelector(".I")?.value?.trim() || '無';
-
-    if(!name || !year) return;
-
-    m += `${index}. 進香 ${name} 民國${year}年(${gz(year)}) 國曆生日:${BD} 身分證:${TWID}\n`;
-    categoryTotal += PRICE.Jinxiang;
-    index++;
-  });
-
-  if(categoryTotal>0){
-    m += `小計：${categoryTotal} 元\n`;
-    m += `=============\n`;
+  if (!registrationPriceReady) {
+    alert('目前無法取得進香金額，請稍後重新整理頁面再試。');
+    return;
   }
-
-  // ===== 新增資料 =====
-  m += `新增或更新資料：\n`;
-
-  document.querySelectorAll("#newbie .item").forEach((item,idx)=>{
-    const type=item.querySelector(".t")?.value;
-    const name=item.querySelector(".n")?.value?.trim();
-    const address=item.querySelector(".Ad")?.value?.trim();
-    const Calendar=item.querySelector(".NBD")?.value?.trim();
-    const ID=item.querySelector(".NID")?.value?.trim();
-    
-    if(name){
-      m += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 國曆：${Calendar} 身份證：${ID}\n`;
+  const participants = [...document.querySelectorAll('#Jinxiang .item')]
+    .map(item => ({
+      name:item.querySelector('.n')?.value.trim() || '',
+      year:item.querySelector('.y')?.value.trim() || '',
+      birth:item.querySelector('.B')?.value.trim() || '無',
+      id:item.querySelector('.I')?.value.trim() || '無'
+    })).filter(person => person.name && person.year);
+  if (!participants.length) {
+    alert('請至少填寫一位進香參加者的姓名及出生年。');
+    return;
+  }
+  const grandTotal = participants.length * PRICE.Jinxiang;
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '資料傳送中，請稍後...';
+  let jinxiangItems = '';
+  let newbieItems = '';
+  let message = `【龍天宮 ${YEAR} 年度 南巡進香報名表】\n聯絡人：${contactNameVal}\n電話：${phoneVal}\n地址：${addressVal}\n────────────\n`;
+  participants.forEach((person,index) => {
+    const detail = `${index+1}. ${person.name} 民國${person.year} ${gz(person.year)} 國曆生日:${person.birth} 身分證:${person.id}`;
+    message += `${detail}\n`;
+    jinxiangItems += `${detail} ｜ `;
+  });
+  message += `小計：${grandTotal} 元\n=============\n新增或更新資料：\n`;
+  document.querySelectorAll('#newbie .item').forEach((item,index) => {
+    const type=item.querySelector('.t')?.value || '';
+    const name=item.querySelector('.n')?.value.trim() || '';
+    const address=item.querySelector('.Ad')?.value.trim() || '';
+    const birth=item.querySelector('.NBD')?.value.trim() || '';
+    const id=item.querySelector('.NID')?.value.trim() || '';
+    if (name) {
+      const detail=`${index+1}. [${type}] 姓名：${name} 地址：${address} 國曆：${birth} 身份證：${id}`;
+      message += `${detail}\n`;
+      newbieItems += `${detail} ｜ `;
     }
   });
-
-  m += `────────────\n`;
-  m += `合計金額：${grandTotal} 元`;
-
-  // ===== LINE URL =====
-  const lineUrl= "https://line.me/R/oaMessage/@813bpsag/?" + encodeURIComponent(m);
-
-  // ===== Google Sheet =====
-  let formData=new URLSearchParams();
-  // *11162255 增加南巡和北巡：指定寫入的工作表名稱
-  formData.append('sheetName', '南巡進香');
-  formData.append('contactName', contactNameVal);
-  formData.append('phone', phoneVal);
-  formData.append('total', grandTotal);
-
-  // ===== 進香 =====
-  let JinxiangItems='';
-  document.querySelectorAll("#Jinxiang .item").forEach((item,idx)=>{
-    const name=item.querySelector(".n")?.value?.trim();
-    const year=item.querySelector(".y")?.value?.trim();
-    // 修正：這裡的 Class 也要同步修正為 .B 與 .I
-    const BD=item.querySelector(".B")?.value?.trim() || '無';
-    const TWID=item.querySelector(".I")?.value?.trim() || '無';
-
-    if(name && year){
-      JinxiangItems += `${idx+1}. ${name} 民國${year} ${gz(year)} 生日:${BD} 身份證:${TWID} ｜ `;
-    }
+  const requestId = currentSubmissionId || createSubmissionId();
+  currentSubmissionId = requestId;
+  const formData = new URLSearchParams({
+    action:'submitRegistration',
+    requestId,
+    route:ROUTE,
+    contactName:contactNameVal,
+    phone:phoneVal,
+    address:addressVal,
+    total:String(grandTotal),
+    count:String(participants.length),
+    jinxiangNames:JSON.stringify(participants.map(person => person.name)),
+    JinxiangItems:jinxiangItems,
+    newbieItems
   });
-  formData.append('JinxiangItems',JinxiangItems);
-
-  // ===== 新增資料 =====
-  let newbieItems='';
-  document.querySelectorAll("#newbie .item").forEach((item,idx)=>{
-    const type=item.querySelector(".t")?.value || '';
-    const name=item.querySelector(".n")?.value?.trim();
-    const address=item.querySelector(".Ad")?.value?.trim();
-    const Calendar=item.querySelector(".NBD")?.value?.trim();
-    const ID=item.querySelector(".NID")?.value?.trim();
-
-    if(name){
-      newbieItems += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 國曆：${Calendar} 身份證：${ID}  ｜ `;
-    }
-  });
-  formData.append('newbieItems',newbieItems);
-
-  // ===== 傳送到 Google Sheet =====
-  fetch(
-    'https://script.google.com/macros/s/AKfycbyHraQ_qgvG-HSK1SnsBZJe13NvpcTlbrCCnaHDUm83uKNzYYNtVT2xhWo8F2y71Bjd/exec',
-    {
-      method:'POST',
-      body:formData
-    }
-  )
-  .then(r=>r.text())
-  .then(res=>{
-    console.log(res);
-    alert("資料已送出");
-    window.open(lineUrl,'_blank');
-  })
-  .catch(err=>{
-    console.error(err);
-    alert("送出失敗");
-  });
+  try {
+    await fetch(GAS_WEB_APP_URL,{method:'POST',mode:'no-cors',body:formData});
+    const result = await waitForSubmission(requestId);
+    if (result.status !== 'success') throw new Error(result.message || '報名資料寫入失敗。');
+    currentSubmissionId = '';
+    message += `────────────\n合計金額：${grandTotal} 元\n收據編號：${result.receiptNo}`;
+    alert(`報名資料已寫入進香表及收入表。\n收據編號：${result.receiptNo}`);
+    window.location.href = `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(message)}`;
+  } catch (error) {
+    if (!error.pendingSubmission) currentSubmissionId = '';
+    alert(`報名未確認成功：${error.message}`);
+    btn.disabled = !registrationPriceReady;
+    btn.textContent = registrationPriceReady ? '送出並傳送 LINE' : '金額載入中，請稍候';
+  }
 }
 
 // 預設先新增一筆
