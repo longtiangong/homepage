@@ -333,7 +333,8 @@ function submitJinxiangRegistration_(data) {
           `電話：${phone}`,
           `地址：${address}`,
           `報名人員：${names.join("、")}`,
-          `進香人數：${count} 人，金額：${totalAmount} 元`
+          `進香人數：${count} 人，金額：${totalAmount} 元`,
+          `收據 PDF：${pdfFile.getUrl()}`
         ].join("\n")
       );
     }

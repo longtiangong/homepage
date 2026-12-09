@@ -121,7 +121,7 @@ LINE和TELEGRAM傳送部份移除收據 QR Code 連結但保留收據 PDF連結
 
 `3Jinxiang_South.html` 與 `7Jinxiang_North.html` 共用 `GAS/JinxiangSN.gs`。
 送出時會依南巡／北巡類別寫入對應進香工作表及收入表，建立收據編號與 A5 雙聯 PDF，
-並在 LINE 訊息與 Telegram 通知中附上收據編號，但不附收據 PDF 或 QR Code 連結。
+並在 LINE 訊息與 Telegram 通知中附上收據編號及收據 PDF 連結，不附 QR Code 連結。
 
 部署前請將 `GAS/JinxiangSN.gs` 同步至共用進香 Apps Script 專案，並在
 Apps Script「專案設定 → 指令碼屬性」設定：

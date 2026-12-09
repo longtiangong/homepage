@@ -546,7 +546,7 @@ async function sendLine() {
     const result = await waitForSubmission(requestId);
     if (result.status !== 'success') throw new Error(result.message || '報名資料寫入失敗。');
     currentSubmissionId = '';
-    message += `────────────\n合計金額：${grandTotal} 元\n收據編號：${result.receiptNo}`;
+    message += `────────────\n合計金額：${grandTotal} 元\n收據編號：${result.receiptNo}\n收據 PDF：${result.pdfUrl}`;
     alert(`報名資料已寫入進香表及收入表。\n收據編號：${result.receiptNo}`);
     window.location.href = `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(message)}`;
   } catch (error) {
