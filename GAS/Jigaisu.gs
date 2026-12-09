@@ -336,7 +336,7 @@ function submitRegistration_(data) {
         totalAmount,
         count,
         systemNote,
-        "已收",
+        "未收",
         pdfFile.getUrl(),
         formatDate_(now),
         "LTG官方Line"
