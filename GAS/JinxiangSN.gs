@@ -148,6 +148,15 @@ function getJinxiangConfig_() {
   };
 }
 
+function authorizeJinxiangDriveAccess() {
+  const folderId = PropertiesService.getScriptProperties()
+    .getProperty("RECEIPT_PDF_FOLDER_ID");
+  if (!folderId) {
+    throw new Error("Apps Script 指令碼屬性尚未設定：RECEIPT_PDF_FOLDER_ID");
+  }
+  return DriveApp.getFolderById(folderId).getName();
+}
+
 function getRouteSetting_(route) {
   const normalized = String(route || "").trim();
   if (normalized === "south") return JINXIANG_SETTINGS.south;
