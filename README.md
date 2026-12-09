@@ -122,6 +122,7 @@ LINE和TELEGRAM傳送部份移除收據 QR Code 連結但保留收據 PDF連結
 `3Jinxiang_South.html` 與 `7Jinxiang_North.html` 共用 `GAS/JinxiangSN.gs`。
 送出時會依南巡／北巡類別寫入對應進香工作表及收入表，建立收據編號與 A5 雙聯 PDF，
 並在 LINE 訊息與 Telegram 通知中附上收據編號及收據 PDF 連結，不附 QR Code 連結。
+北巡頁會在送出按鈕的同步點擊期間先開啟暫存分頁，待 GAS 確認報名成功後再將該分頁導向官方 LINE OA 預填訊息，以提高 Android 瀏覽器開啟 LINE App 的成功率。報名成功後，原頁送出按鈕會顯示「報名已成功，請回首頁」。若瀏覽器封鎖彈出視窗，需允許此網站開啟彈出視窗；LINE 訊息仍須由使用者確認傳送。
 
 部署前請將 `GAS/JinxiangSN.gs` 同步至共用進香 Apps Script 專案，並在
 Apps Script「專案設定 → 指令碼屬性」設定：
