@@ -633,7 +633,19 @@ async function sendLine() {
     return;
   }
   lineTab.document.open();
-  lineTab.document.write('<!doctype html><html lang="zh-TW"><meta charset="utf-8"><title>龍天宮普度報名</title><body>報名資料傳送中，完成後將開啟 LINE…</body></html>');
+  lineTab.document.write(`<!doctype html><html lang="zh-TW"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>龍天宮普度報名</title>
+    <style>
+      *{box-sizing:border-box}
+      html,body{min-height:100%;margin:0}
+      body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f5f5;color:#8B0000;font-family:"Microsoft JhengHei",sans-serif;text-align:center}
+      p{margin:0;font-size:clamp(24px,6vw,36px);font-weight:700;line-height:1.5;animation:pulse 1.4s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.68;transform:scale(1.035)}}
+      @media(prefers-reduced-motion:reduce){p{animation:none}}
+    </style>
+  </head><body><main role="status" aria-live="polite"><p>報名資料傳送中，完成後將開啟 LINE…</p></main></body></html>`);
   lineTab.document.close();
 
   try {
