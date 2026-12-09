@@ -154,7 +154,17 @@ function authorizeJinxiangDriveAccess() {
   if (!folderId) {
     throw new Error("Apps Script 指令碼屬性尚未設定：RECEIPT_PDF_FOLDER_ID");
   }
-  return DriveApp.getFolderById(folderId).getName();
+  const folder = DriveApp.getFolderById(folderId);
+  let testFile;
+  try {
+    testFile = folder.createFile(
+      `jinxiang-drive-auth-${Date.now()}.txt`,
+      "Temporary Drive authorization check."
+    );
+  } finally {
+    if (testFile) testFile.setTrashed(true);
+  }
+  return folder.getName();
 }
 
 function getRouteSetting_(route) {

@@ -139,7 +139,7 @@ Apps Script「專案設定 → 指令碼屬性」設定：
 | `TELEGRAM_BOT_TOKEN` | Telegram Bot token |
 | `TELEGRAM_CHAT_ID` | Telegram 通知對象 |
 
-首次啟用 PDF 產生前，請在 Apps Script 編輯器選取 `authorizeJinxiangDriveAccess` 並按「執行」，以部署帳號完成 Google Drive 授權。網頁應用程式部署設定需選擇「以我執行」，讓報名者不必自行授權 Drive。
+首次啟用 PDF 產生前，請在 Apps Script 編輯器選取 `authorizeJinxiangDriveAccess` 並按「執行」，以部署帳號完成 Google Drive 建立檔案授權。此檢查會在指定資料夾建立一個測試檔並立即移至垃圾桶。網頁應用程式部署設定需選擇「以我執行」，讓報名者不必自行授權 Drive。
 
 可選分頁名稱屬性：
 `SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`、
