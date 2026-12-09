@@ -406,7 +406,11 @@ function authorizePuduDriveAccess() {
   }
   const testFile = DriveApp
     .getFolderById(config.receiptFolderId)
-    .createFile(Utilities.newBlob("Pudu receipt authorization test"));
+    .createFile(Utilities.newBlob(
+      "Pudu receipt authorization test",
+      "text/plain",
+      "Pudu-Drive-authorization.txt"
+    ));
   testFile.setTrashed(true);
 }
 
