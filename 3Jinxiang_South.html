@@ -214,7 +214,7 @@ function checkSiteSchedule() {
 checkSiteSchedule();
 const scheduleTimer = setInterval(checkSiteSchedule, 1000);
 
-const GAS_WEB_APP_URL = '待設定：GAS_WEB_APP_URL_JINXIANG';
+const GAS_WEB_APP_URL_JINXIANG = 'https://script.google.com/macros/s/AKfycbyHraQ_qgvG-HSK1SnsBZJe13NvpcTlbrCCnaHDUm83uKNzYYNtVT2xhWo8F2y71Bjd/exec';
 let registrationPriceReady = false;
 const ROUTE = 'south';
 
@@ -239,7 +239,7 @@ function gasJsonp(parameters, timeoutMs = 15000) {
       cleanup();
       reject(new Error('無法連線至進香報名服務，請稍後再試。'));
     };
-    script.src = `${GAS_WEB_APP_URL}?${new URLSearchParams({...parameters, callback: callbackName})}`;
+    script.src = `${GAS_WEB_APP_URL_JINXIANG}?${new URLSearchParams({...parameters, callback: callbackName})}`;
     document.head.appendChild(script);
   });
 }
@@ -543,7 +543,7 @@ async function sendLine() {
     newbieItems
   });
   try {
-    await fetch(GAS_WEB_APP_URL,{method:'POST',mode:'no-cors',body:formData});
+    await fetch(GAS_WEB_APP_URL_JINXIANG,{method:'POST',mode:'no-cors',body:formData});
     const result = await waitForSubmission(requestId);
     if (result.status !== 'success') throw new Error(result.message || '報名資料寫入失敗。');
     currentSubmissionId = '';
