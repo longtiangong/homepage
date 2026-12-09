@@ -645,6 +645,18 @@ async function sendLine() {
     newbieItems
   });
 
+  const lineTab = window.open('about:blank', '_blank');
+  if (!lineTab) {
+    currentSubmissionId = '';
+    btn.disabled = false;
+    btn.innerText = '送出並傳送 LINE';
+    alert('瀏覽器封鎖了 LINE 視窗，請允許此網站開啟彈出視窗後再送出。');
+    return;
+  }
+  lineTab.document.open();
+  lineTab.document.write('<!doctype html><html lang="zh-TW"><meta charset="utf-8"><title>龍天宮祭改報名</title><body>報名資料傳送中，完成後將開啟 LINE…</body></html>');
+  lineTab.document.close();
+
   try {
     await fetch(GAS_WEB_APP_URL, {
       method: 'POST',
@@ -663,9 +675,15 @@ async function sendLine() {
     const telegramNotice = result.telegramStatus === 'success'
       ? ''
       : `\n但 Telegram 通知未成功：${result.telegramError || '請聯絡廟方確認。'}`;
-    alert(`報名資料已寫入祭改表及收入表。\n收據編號：${result.receiptNo}${telegramNotice}`);
-    window.location.href = lineUrl;
+    btn.innerText = '報名已成功，請回首頁';
+    if (telegramNotice) {
+      alert(`報名資料已寫入祭改表及收入表。\n收據編號：${result.receiptNo}${telegramNotice}`);
+    }
+    lineTab.location.href = lineUrl;
   } catch (error) {
+    if (!lineTab.closed) {
+      lineTab.close();
+    }
     if (!error.pendingSubmission) {
       currentSubmissionId = '';
     }

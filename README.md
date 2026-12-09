@@ -113,7 +113,7 @@ python3 -m http.server 8000
 
 地址查詢是提供靜態報名頁使用的公開端點，以姓名及手機精確比對後回傳地址；知道兩項資料的人可直接呼叫此端點。若此存取模型不符合信徒資料的隱私要求，請勿部署公開報名頁，應先改成具登入/驗證的後端查詢。
 
-LINE 維持原有官方帳號預填訊息流程：送出資料成功後會開啟含收據編號與連結的 LINE 訊息，使用者仍需在 LINE 中確認傳送；這不是伺服器直接推播。此頁不會把 Google Sheet ID、Telegram token 或 API key 放入瀏覽器；`receipt.py` 既有的 Streamlit secrets/API 設定仍由該服務自行使用。
+祭改頁會在送出按鈕的同步點擊期間先開啟暫存分頁，待 GAS 確認資料寫入成功後，再將該分頁導向官方 LINE OA 預填訊息；原頁按鈕會顯示「報名已成功，請回首頁」。若瀏覽器封鎖彈出視窗，需允許此網站開啟彈出視窗後再送出。使用者仍需在 LINE 中確認傳送，這不是伺服器直接推播；電腦或手機是否能進一步開啟 LINE App，取決於裝置及瀏覽器的連結處理設定。此頁不會把 Google Sheet ID、Telegram token 或 API key 放入瀏覽器；`receipt.py` 既有的 Streamlit secrets/API 設定仍由該服務自行使用。
 
 LINE和TELEGRAM傳送部份移除收據 QR Code 連結但保留收據 PDF連結
 
@@ -122,7 +122,7 @@ LINE和TELEGRAM傳送部份移除收據 QR Code 連結但保留收據 PDF連結
 `3Jinxiang_South.html` 與 `7Jinxiang_North.html` 共用 `GAS/JinxiangSN.gs`。
 送出時會依南巡／北巡類別寫入對應進香工作表及收入表，建立收據編號與 A5 雙聯 PDF，
 並在 LINE 訊息與 Telegram 通知中附上收據編號及收據 PDF 連結，不附 QR Code 連結。
-北巡頁會在送出按鈕的同步點擊期間先開啟暫存分頁，待 GAS 確認報名成功後再將該分頁導向官方 LINE OA 預填訊息，以提高 Android 瀏覽器開啟 LINE App 的成功率。報名成功後，原頁送出按鈕會顯示「報名已成功，請回首頁」。若瀏覽器封鎖彈出視窗，需允許此網站開啟彈出視窗；LINE 訊息仍須由使用者確認傳送。
+南巡與北巡頁會在送出按鈕的同步點擊期間先開啟暫存分頁，待 GAS 確認報名成功後再將該分頁導向官方 LINE OA 預填訊息；原頁送出按鈕會顯示「報名已成功，請回首頁」。若瀏覽器封鎖彈出視窗，需允許此網站開啟彈出視窗後再送出。此作法可提高瀏覽器交接至 LINE 的成功率，但無法保證自動開啟 LINE App；LINE 訊息仍須由使用者確認傳送。
 
 部署前請將 `GAS/JinxiangSN.gs` 同步至共用進香 Apps Script 專案，並在
 Apps Script「專案設定 → 指令碼屬性」設定：
