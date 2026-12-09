@@ -114,3 +114,5 @@ python3 -m http.server 8000
 地址查詢是提供靜態報名頁使用的公開端點，以姓名及手機精確比對後回傳地址；知道兩項資料的人可直接呼叫此端點。若此存取模型不符合信徒資料的隱私要求，請勿部署公開報名頁，應先改成具登入/驗證的後端查詢。
 
 LINE 維持原有官方帳號預填訊息流程：送出資料成功後會開啟含收據編號與連結的 LINE 訊息，使用者仍需在 LINE 中確認傳送；這不是伺服器直接推播。此頁不會把 Google Sheet ID、Telegram token 或 API key 放入瀏覽器；`receipt.py` 既有的 Streamlit secrets/API 設定仍由該服務自行使用。
+
+LINE和TELEGRAM傳送部份移除收據 QR Code 連結
