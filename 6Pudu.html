@@ -23,6 +23,7 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 
 /* # *11161750 聯絡電話只限10碼，開頭要09：電話提示與區塊鎖定樣式 */
 .phone-msg{font-size:14px;margin-top:6px;font-weight:bold}
+.address-msg{font-size:14px;margin-top:6px;color:#555}
 .section-locked{opacity:0.6}
 
 /* # * 11161325 網站自動開啟/關閉/截止時間：倒數遮罩、截止遮罩與表單預設隱藏樣式 */
@@ -124,11 +125,16 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <label for="phone">聯絡電話</label>
 <input id="phone" type="tel" maxlength="10" pattern="^09\d{8}$" title="請輸入以 09 開頭且共 10 碼的手機號碼" placeholder="例如：0912345678" required>
 <div id="phoneMsg" class="phone-msg" style="color:#d9534f;">※ 請先填寫聯絡人姓名與正確電話（09開頭共10碼），才能往下填寫</div>
+<label for="contactAddress">聯絡人地址</label>
+<input id="contactAddress" type="text" list="addressOptions" placeholder="輸入姓名及手機後自動查詢，也可手動填寫" autocomplete="street-address" required>
+<datalist id="addressOptions"></datalist>
+<div id="addressMsg" class="address-msg">請填寫地址；查無資料時可手動輸入。</div>
 </div>
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設鎖定下方區塊，待聯絡資料驗證通過後解鎖 -->
 <div class="section lockable-section section-locked">
-<h2>🚩 普度（每戶800 元）</h2>
+<h2>🚩 普度（每戶 <span id="puduPrice">載入中</span> 元）</h2>
+<div id="priceMsg" class="address-msg">正在讀取普度金額…</div>
 <div id="Pudu"></div>
 <button class="add lockable-add" onclick="addPudu()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
@@ -164,6 +170,41 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 </div><!-- # * 11161325 網站自動開啟/關閉/截止時間：main-form 結束 -->
 
 <script>
+const GAS_WEB_APP_URL_PUDU = 'https://script.google.com/macros/s/AKfycby5Xfkt4dtjTD6P2Ca8sWYnlkJuU6sgeewo9OaYj380SFXosoSzsmzaWaxkgKFAHAeK/exec';
+let registrationPriceReady = false;
+let registrationCompleted = false;
+
+function gasJsonp(parameters, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `gasCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('連線逾時，請稍後再試。'));
+    }, timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = result => {
+      cleanup();
+      resolve(result);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('無法連線至報名服務，請稍後再試。'));
+    };
+    script.src = `${GAS_WEB_APP_URL_PUDU}?${new URLSearchParams({
+      ...parameters,
+      callback: callbackName
+    })}`;
+    document.head.appendChild(script);
+  });
+}
+
 // # * 11161325 網站自動開啟/關閉/截止時間：設定自動開啟與關閉/截止時間（格式：YYYY-MM-DDTHH:MM:SS+08:00）
 const OPEN_TIME  = new Date("2026-07-19T08:00:00+08:00").getTime();
 const CLOSE_TIME = new Date("2027-08-29T11:00:00+08:00").getTime();
@@ -212,7 +253,73 @@ const scheduleTimer = setInterval(checkSiteSchedule, 1000);
 const phoneRegex = /^09\d{8}$/;
 const contactNameInput = document.getElementById('contactName');
 const phoneInput = document.getElementById('phone');
+const addressInput = document.getElementById('contactAddress');
 const phoneMsg = document.getElementById('phoneMsg');
+const addressMsg = document.getElementById('addressMsg');
+const addressOptions = document.getElementById('addressOptions');
+let addressLookupTimer;
+let addressLookupVersion = 0;
+let lastAddressLookupKey = '';
+let addressManuallyEdited = false;
+
+function scheduleAddressLookup() {
+  const name = contactNameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  const lookupKey = `${phone}:${name}`;
+  const version = ++addressLookupVersion;
+  clearTimeout(addressLookupTimer);
+
+  if (lookupKey !== lastAddressLookupKey) {
+    lastAddressLookupKey = lookupKey;
+    addressManuallyEdited = false;
+    addressInput.value = '';
+    addressOptions.replaceChildren();
+    addressMsg.textContent = '請填寫地址；查無資料時可手動輸入。';
+  }
+  if (!name || !phoneRegex.test(phone)) {
+    return;
+  }
+
+  addressMsg.textContent = '正在查詢信徒地址…';
+  addressLookupTimer = setTimeout(async () => {
+    try {
+      const result = await gasJsonp({
+        action: 'lookupAddress',
+        contactName: name,
+        phone
+      });
+      if (version !== addressLookupVersion) {
+        return;
+      }
+      if (result.status !== 'success') {
+        throw new Error(result.message || '地址查詢失敗。');
+      }
+
+      const addresses = Array.isArray(result.addresses) ? result.addresses : [];
+      addressOptions.replaceChildren(
+        ...addresses.map(address => {
+          const option = document.createElement('option');
+          option.value = address;
+          return option;
+        })
+      );
+      if (addresses.length && !addressManuallyEdited) {
+        addressInput.value = addresses[0];
+        addressMsg.textContent = addresses.length > 1
+          ? '已帶入第一筆地址；可點選欄位選擇其他地址或自行修改。'
+          : '已依姓名及手機帶入地址，可自行修改。';
+      } else if (addresses.length) {
+        addressMsg.textContent = '已找到地址；請確認或選擇正確地址。';
+      } else {
+        addressMsg.textContent = '查無信徒地址，請手動填寫。';
+      }
+    } catch (error) {
+      if (version === addressLookupVersion) {
+        addressMsg.textContent = `${error.message}請手動填寫地址。`;
+      }
+    }
+  }, 500);
+}
 
 function checkContactValidation() {
   // 自動過濾掉電話中的非數字字元
@@ -254,8 +361,12 @@ function checkContactValidation() {
       btn.disabled = false;
       btn.textContent = '＋ 新增';
     });
-    submitBtn.disabled = false;
-    submitBtn.textContent = '送出並傳送 LINE';
+    submitBtn.disabled = registrationCompleted || !registrationPriceReady;
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : registrationPriceReady
+        ? '送出並傳送 LINE'
+        : '金額載入中，請稍候';
   } else {
     lockableSections.forEach(sec => sec.classList.add('section-locked'));
     lockableFields.forEach(field => field.disabled = true);
@@ -264,15 +375,44 @@ function checkContactValidation() {
       btn.textContent = '＋ 新增（請先完成上方聯絡資料）';
     });
     submitBtn.disabled = true;
-    submitBtn.textContent = '請先完成上方聯絡資料';
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : '請先完成上方聯絡資料';
   }
 }
 
 contactNameInput.addEventListener('input', checkContactValidation);
 phoneInput.addEventListener('input', checkContactValidation);
+contactNameInput.addEventListener('input', scheduleAddressLookup);
+phoneInput.addEventListener('input', scheduleAddressLookup);
+addressInput.addEventListener('input', () => {
+  addressManuallyEdited = true;
+});
 
 const YEAR=2027;
-const PRICE={Pudu:800};
+const PRICE={Pudu:0};
+
+async function loadRegistrationConfig() {
+  const priceMsg = document.getElementById('priceMsg');
+  try {
+    const result = await gasJsonp({action: 'getRegistrationConfig'});
+    const unitAmount = Number(result.unitAmount);
+    if (result.status !== 'success' || !Number.isInteger(unitAmount) || unitAmount <= 0) {
+      throw new Error(result.message || '普度金額設定無效。');
+    }
+    PRICE.Pudu = unitAmount;
+    registrationPriceReady = true;
+    document.getElementById('puduPrice').textContent = unitAmount;
+    priceMsg.textContent = '';
+    calc();
+    checkContactValidation();
+  } catch (error) {
+    priceMsg.textContent = `無法取得普度金額：${error.message}`;
+    priceMsg.style.color = '#d9534f';
+  }
+}
+
+loadRegistrationConfig();
 
 const stems=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
 const branches=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
@@ -377,190 +517,163 @@ function calc(){
 document.body.addEventListener("input",calc);
 
 // ===== LINE送出 =====
-function sendLine(){
+let currentSubmissionId = '';
 
-  // 先重新計算
+function createSubmissionId() {
+  return window.crypto?.randomUUID ? window.crypto.randomUUID() :
+    `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function waitForSubmission(requestId) {
+  const deadline = Date.now() + 60000;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const result = await gasJsonp({
+        action: 'checkSubmission',
+        requestId
+      }, 5000);
+      if (result.status !== 'pending') {
+        return result;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  const detail = lastError ? `最後查詢錯誤：${lastError.message}` : '';
+  const error = new Error(`目前仍未收到報名結果；請稍後使用相同頁面重試，避免重複報名。${detail}`);
+  error.pendingSubmission = true;
+  throw error;
+}
+
+async function sendLine() {
   calc();
 
-  // # *11161750 聯絡電話只限10碼，開頭要09：送出前再次驗證姓名與電話格式
-  const contactNameVal = document.getElementById('contactName').value.trim();
-  const phoneVal = document.getElementById('phone').value.trim();
-
-  if(!contactNameVal || !phoneVal){
-    alert("請填寫聯絡人姓名與聯絡電話");
+  const contactNameVal = contactNameInput.value.trim();
+  const phoneVal = phoneInput.value.trim();
+  const addressVal = addressInput.value.trim();
+  if (!contactNameVal || !phoneRegex.test(phoneVal)) {
+    alert('請填寫聯絡人姓名與正確的 09 開頭 10 碼手機號碼。');
+    return;
+  }
+  if (!addressVal) {
+    alert('請填寫聯絡人地址；若查無資料，請手動輸入。');
+    addressInput.focus();
+    return;
+  }
+  if (!registrationPriceReady) {
+    alert('目前無法取得普度金額，請稍後重新整理頁面再試。');
+    return;
+  }
+  const participants = [...document.querySelectorAll('#Pudu .item')]
+    .map(item => ({
+      name: item.querySelector('.n')?.value.trim() || '',
+      year: item.querySelector('.y')?.value.trim() || '',
+      ding: item.querySelector('.T')?.value.trim() || '0',
+      kou: item.querySelector('.K')?.value.trim() || '0'
+    }))
+    .filter(person => person.name && person.year);
+  if (!participants.length) {
+    alert('請至少填寫一位普度參加者的姓名及出生年。');
     return;
   }
 
-  if(!phoneRegex.test(phoneVal)){
-    alert("聯絡電話只限10碼，開頭要09");
-    document.getElementById('phone').focus();
-    return;
-  }
-
-  // // # * 改了：按下送出時立即鎖定按鈕並顯示處理中提示，解決網頁版體感較慢與重複點擊問題
+  const count = participants.length;
+  const grandTotal = count * PRICE.Pudu;
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
-  btn.innerText = "資料傳送中，請稍後...";
+  btn.innerText = '資料傳送中，請稍後...';
 
-  let m=`【龍天宮 ${YEAR} 年度 七月普度祈福報名表】\n`;
+  const puduItems = participants.map((person, index) =>
+    `${index + 1}. ${person.name} 民國${person.year} ${gz(person.year)} ${person.ding}丁 ${person.kou}口`
+  );
+  const newbieItems = [];
+  let lineMessage = `【龍天宮 ${YEAR} 年度 七月普度祈福報名表】\n`;
+  lineMessage += `聯絡人：${contactNameVal}\n電話：${phoneVal}\n地址：${addressVal}\n────────────\n`;
+  participants.forEach((person, index) => {
+    lineMessage += `${index + 1}. 普度 ${person.name} 民國${person.year} ${gz(person.year)} 丁${person.ding} 口${person.kou}\n`;
+  });
+  lineMessage += `小計：${grandTotal} 元\n=============\n新增或更新資料：\n`;
 
-  m += `聯絡人：${contactNameVal}\n`;
-  m += `電話：${phoneVal}\n`;
-  m += `────────────\n`;
-
-  let grandTotal =
-  Number(document.getElementById('grand').innerText);
-
-  // ===== 普度 =====
-  let categoryTotal = 0;
-  let index = 1;
-
-  document.querySelectorAll("#Pudu .item")
-  .forEach(item=>{
-
-    const name=item.querySelector(".n")?.value?.trim();
-    const year=item.querySelector(".y")?.value?.trim();
-    const ding=item.querySelector(".T")?.value?.trim() || '0';
-    const kou=item.querySelector(".K")?.value?.trim() || '0';
-
-    if(!name || !year) return;
-
-    m += `${index}. 普度 ${name} 民國${year} ${gz(year)} 丁${ding} 口${kou}\n`;
-
-    categoryTotal += PRICE.Pudu;
-
-    index++;
-
+  document.querySelectorAll('#newbie .item').forEach((item, index) => {
+    const type = item.querySelector('.t')?.value || '';
+    const name = item.querySelector('.n')?.value.trim() || '';
+    const address = item.querySelector('.Ad')?.value.trim() || '';
+    const lunar = item.querySelector('.l')?.value.trim() || '';
+    const time = item.querySelector('.time')?.value.trim() || '';
+    const items = item.querySelector('.items')?.value.trim() || '';
+    if (name) {
+      const detail = `${index + 1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 丁口：${items}`;
+      lineMessage += `${detail}\n`;
+      newbieItems.push(detail);
+    }
   });
 
-  if(categoryTotal>0){
+  const requestId = currentSubmissionId || createSubmissionId();
+  currentSubmissionId = requestId;
+  const formData = new URLSearchParams({
+    action: 'submitRegistration',
+    requestId,
+    contactName: contactNameVal,
+    phone: phoneVal,
+    address: addressVal,
+    total: String(grandTotal),
+    count: String(count),
+    puduNames: JSON.stringify(participants.map(person => person.name)),
+    PuduItems: puduItems.join(' ｜ '),
+    newbieItems: newbieItems.join(' ｜ ')
+  });
 
-    m += `小計：${categoryTotal} 元\n`;
-    m += `=============\n`;
-
+  const lineTab = window.open('about:blank', '_blank');
+  if (!lineTab) {
+    btn.disabled = !registrationPriceReady;
+    btn.innerText = registrationPriceReady ? '送出並傳送 LINE' : '金額載入中，請稍候';
+    alert('瀏覽器封鎖了 LINE 視窗，請允許此網站開啟彈出視窗後再送出。');
+    return;
   }
+  lineTab.document.open();
+  lineTab.document.write('<!doctype html><html lang="zh-TW"><meta charset="utf-8"><title>龍天宮普度報名</title><body>報名資料傳送中，完成後將開啟 LINE…</body></html>');
+  lineTab.document.close();
 
-  // ===== 新增資料 =====
-  m += `新增或更新資料：\n`;
-
-  document.querySelectorAll("#newbie .item")
-  .forEach((item,idx)=>{
-
-    const type=item.querySelector(".t")?.value;
-    const name=item.querySelector(".n")?.value?.trim();
-    const address=item.querySelector(".Ad")?.value?.trim();
-    const lunar=item.querySelector(".l")?.value?.trim();
-    const time=item.querySelector(".time")?.value?.trim();
-    const items=item.querySelector(".items")?.value?.trim();
-
-    if(name){
-
-      m += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 丁口：${items}\n`;
-
+  try {
+    await fetch(GAS_WEB_APP_URL_PUDU, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: formData
+    });
+    const result = await waitForSubmission(requestId);
+    if (result.status !== 'success') {
+      throw new Error(result.message || '報名資料寫入失敗。');
     }
 
-  });
-
-  m += `────────────\n`;
-  m += `合計金額：${grandTotal} 元`;
-
-  // // # * 改了：維持帶入 @813bpsag 的官方帳號連結與完整 URL 編碼
-  const lineUrl = "https://line.me/R/oaMessage/@813bpsag/?" + encodeURIComponent(m);
-
-  // ===== Google Sheet =====
-  let formData=new URLSearchParams();
-
-  formData.append(
-    'contactName',
-    contactNameVal
-  );
-
-  formData.append(
-    'phone',
-    phoneVal
-  );
-
-  formData.append(
-    'total',
-    grandTotal
-  );
-
-  // ===== 普度 =====
-  let PuduItems='';
-
-  document.querySelectorAll("#Pudu .item")
-  .forEach((item,idx)=>{
-
-    const name=item.querySelector(".n")?.value?.trim();
-    const year=item.querySelector(".y")?.value?.trim();
-    const ding=item.querySelector(".T")?.value?.trim() || '0';
-    const kou=item.querySelector(".K")?.value?.trim() || '0';
-
-    if(name && year){
-
-      PuduItems +=
-      `${idx+1}. ${name} 民國${year} ${gz(year)} ${ding}丁 ${kou}口 ｜ `;
-
+    currentSubmissionId = '';
+    registrationCompleted = true;
+    lineMessage += `────────────\n合計金額：${grandTotal} 元\n收據編號：${result.receiptNo}\n收據 PDF：${result.pdfUrl}`;
+    btn.innerText = '報名已成功，請回首頁';
+    const telegramNotice = result.telegramStatus === 'success'
+      ? ''
+      : `\n但 Telegram 通知未成功：${result.telegramError || '請聯絡廟方確認。'}`;
+    if (telegramNotice) {
+      alert(`報名資料已寫入普度表及收入表。\n收據編號：${result.receiptNo}${telegramNotice}`);
     }
-
-  });
-
-  formData.append('PuduItems',PuduItems);
-
-  // ===== 新增資料 =====
-  let newbieItems='';
-
-  document.querySelectorAll("#newbie .item")
-  .forEach((item,idx)=>{
-
-    const type=item.querySelector(".t")?.value || '';
-    const name=item.querySelector(".n")?.value?.trim();
-    const address=item.querySelector(".Ad")?.value?.trim();
-    const lunar=item.querySelector(".l")?.value?.trim();
-    const time=item.querySelector(".time")?.value?.trim();
-    const items=item.querySelector(".items")?.value?.trim();
-
-    if(name){
-
-      newbieItems +=
-      `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 丁口：${items} ｜ `;
-
+    if (lineTab.closed) {
+      alert('報名資料已成功寫入；LINE 視窗已關閉，請稍後透過官方帳號傳送報名訊息。');
+      return;
     }
-
-  });
-
-  formData.append('newbieItems',newbieItems);
-
-  // ===== 傳送到 Google Sheet =====
-  fetch(
-    'https://script.google.com/macros/s/AKfycby5Xfkt4dtjTD6P2Ca8sWYnlkJuU6sgeewo9OaYj380SFXosoSzsmzaWaxkgKFAHAeK/exec',
-    {
-      method:'POST',
-      body:formData
+    lineTab.location.href = `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(lineMessage)}`;
+  } catch (error) {
+    if (!lineTab.closed) {
+      lineTab.close();
     }
-  )
-  .then(r=>r.text())
-  .then(res=>{
-
-    console.log(res);
-
-    alert("資料已送出");
-
-    // // # * 改了：跳轉至 LINE 頁面
-    window.location.href = lineUrl;
-
-  })
-  .catch(err=>{
-
-    console.error(err);
-
-    alert("送出失敗");
-
-    // // # * 改了：若傳送失敗，還原按鈕狀態
-    btn.disabled = false;
-    btn.innerText = "送出並傳送 LINE";
-
-  });
+    if (!error.pendingSubmission) {
+      currentSubmissionId = '';
+    }
+    console.error(error);
+    alert(`報名未確認成功：${error.message}`);
+    btn.disabled = !registrationPriceReady;
+    btn.innerText = registrationPriceReady ? '送出並傳送 LINE' : '金額載入中，請稍候';
+  }
 
 }
 
