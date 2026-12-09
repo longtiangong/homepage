@@ -134,7 +134,7 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設鎖定下方區塊，待聯絡資料驗證通過後解鎖 -->
 <div class="section lockable-section section-locked">
-<h2>🚩 進香（每人2600 元）</h2>
+<h2>🚩 進香（每人1500 元）</h2>
 <div id="Jinxiang"></div>
 <button class="add lockable-add" onclick="addJinxiang()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
@@ -342,7 +342,7 @@ contactNameInput.addEventListener('input', scheduleAddressLookup);
 phoneInput.addEventListener('input', scheduleAddressLookup);
 
 const YEAR=2027;
-const PRICE={Jinxiang:0};
+const PRICE={Jinxiang:1500};
 
 async function loadRegistrationConfig() {
   try {

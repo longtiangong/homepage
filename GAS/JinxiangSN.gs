@@ -155,7 +155,7 @@ function getRouteSetting_(route) {
   throw new Error("進香報名類別無效。");
 }
 
-function getJinxiangUnitAmount_(route) {
+function getJinxiangCategory_(route) {
   const setting = getRouteSetting_(route);
   const config = getJinxiangConfig_();
   if (!config.categorySheetId) {
@@ -171,20 +171,28 @@ function getJinxiangUnitAmount_(route) {
   const subjectColumn = findHeaderColumn_(header.values, ["科目", "主選項"], -1);
   const specificationColumn = findHeaderColumn_(header.values, ["規格", "次選項"], -1);
   const amountColumn = findHeaderColumn_(header.values, ["金額", "金額(元)", "金額（元）"], -1);
+  const routeName = setting.route === "south" ? "南巡" : "北巡";
 
   for (let rowIndex = header.rowIndex + 1; rowIndex < rows.length; rowIndex += 1) {
     const row = rows[rowIndex];
     const subject = String(row[subjectColumn] || "").trim();
     const specification = String(row[specificationColumn] || "").trim();
-    if (
-      (subject === setting.title && specification === setting.title) ||
-      (subject === "法會進香報名" &&
-        [setting.title, setting.title.replace("進香", "")].includes(specification))
-    ) {
-      return parsePositiveInteger_(row[amountColumn], `${setting.title} 金額`);
+    const categoryText = `${subject}${specification}`.replace(/\s/g, "");
+    if (categoryText.includes(routeName) && categoryText.includes("進香")) {
+      return {
+        subject,
+        specification,
+        amount: parsePositiveInteger_(row[amountColumn], `${setting.title} 金額`)
+      };
     }
   }
-  throw new Error(`收入科目金額工作表找不到「${setting.title}」金額。`);
+  throw new Error(
+    `收入科目金額工作表找不到包含「${routeName}」及「進香」的科目／規格金額。`
+  );
+}
+
+function getJinxiangUnitAmount_(route) {
+  return getJinxiangCategory_(route).amount;
 }
 
 function lookupJinxiangAddress_(data) {
@@ -246,7 +254,8 @@ function submitJinxiangRegistration_(data) {
   const names = parseStringArray_(data.jinxiangNames);
   const count = Number(data.count);
   const requestId = String(data.requestId || "").trim();
-  const unitAmount = getJinxiangUnitAmount_(setting.route);
+  const category = getJinxiangCategory_(setting.route);
+  const unitAmount = category.amount;
   const totalAmount = count * unitAmount;
 
   if (!contactName || !/^09\d{8}$/.test(phone)) {
@@ -290,7 +299,8 @@ function submitJinxiangRegistration_(data) {
       totalAmount,
       systemNote,
       qrUrl,
-      setting
+      setting,
+      category
     });
 
     let registrationRow = 0;
@@ -304,8 +314,8 @@ function submitJinxiangRegistration_(data) {
         names[0],
         address,
         "收入",
-        "法會進香報名",
-        setting.title,
+        category.subject,
+        category.specification,
         totalAmount,
         count,
         systemNote,
@@ -505,8 +515,8 @@ function createJinxiangPdf_(folderId, receipt) {
     ["信徒姓名", receipt.primaryName],
     ["地址", receipt.address || "無"],
     ["辦理項目", "收入"],
-    ["科目", "法會進香報名"],
-    ["規格", receipt.setting.title],
+    ["科目", receipt.category.subject],
+    ["規格", receipt.category.specification],
     ["收到金額", `NT$ ${Number(receipt.totalAmount).toLocaleString("en-US")}`],
     ["選項人數", receipt.count],
     ["系統備註", receipt.systemNote || "無"],
