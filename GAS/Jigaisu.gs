@@ -308,7 +308,7 @@ function submitRegistration_(data) {
         primaryName,
         address,
         handler: "LTG官方Line",
-        handlerNote: "祭改報名系統自動產生",
+        handlerNote: "未收款",
         count,
         totalAmount,
         systemNote,
