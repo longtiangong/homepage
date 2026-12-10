@@ -129,35 +129,39 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <label for="phone">聯絡電話</label>
 <input id="phone" type="tel" maxlength="10" pattern="^09\d{8}$" title="請輸入以 09 開頭且共 10 碼的手機號碼" placeholder="例如：0912345678" required>
 <div id="phoneMsg" class="phone-msg" style="color:#d9534f;">※ 請先填寫聯絡人姓名與正確電話（09開頭共10碼），才能往下填寫</div>
+<label for="contactAddress">聯絡人地址</label>
+<input id="contactAddress" type="text" list="addressOptions" placeholder="輸入姓名及手機後自動查詢，也可手動填寫" autocomplete="street-address" required>
+<datalist id="addressOptions"></datalist>
+<div id="addressMsg" class="phone-msg">輸入姓名及正確手機號碼後自動查詢，也可手動填寫。</div>
 </div>
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設鎖定下方區塊，待聯絡資料驗證通過後解鎖 -->
 <div class="section lockable-section section-locked">
-<h2>🏮 光明燈（300 元）(一個人一個燈名，幾個就填幾次)</h2>
+<h2>🏮 光明燈（<span id="priceLight">載入中</span> 元）(一個人一個燈名，幾個就填幾次)</h2>
 <div id="light"></div>
 <button class="add lockable-add" onclick="addLight('light')" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🏮 光明燈_500元（500 元）(一個人一個燈名，幾個就填幾次)</h2>
+<h2>🏮 光明燈_500元（<span id="priceLight500">載入中</span> 元）(一個人一個燈名，幾個就填幾次)</h2>
 <div id="light500"></div>
 <button class="add lockable-add" onclick="addLight('light500')" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🧧 太歲（300 元）</h2>
+<h2>🧧 太歲（<span id="priceTaisui">載入中</span> 元）</h2>
 <div id="taisui"></div>
 <button class="add lockable-add" onclick="addSimple('taisui')" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🧧 太歲_500元（500 元）</h2>
+<h2>🧧 太歲_500元（<span id="priceTaisui500">載入中</span> 元）</h2>
 <div id="taisui500"></div>
 <button class="add lockable-add" onclick="addSimple('taisui500')" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🐱🐶寵物平安燈（300 元）</h2>
+<h2>🐱🐶寵物平安燈（<span id="pricePetLight">載入中</span> 元）</h2>
 <div id="petLight"></div>
 <button class="add lockable-add" onclick="addPetLight()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
@@ -169,25 +173,25 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🌟 平安年斗 (6000 元）</h2>
+<h2>🌟 平安年斗（<span id="pricePeace6T">載入中</span> 元）</h2>
 <div id="peace6T"></div>
 <button class="add lockable-add" onclick="addPeace6T()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🌟 平安年斗 (5000 元）</h2>
+<h2>🌟 平安年斗（<span id="pricePeace5T">載入中</span> 元）</h2>
 <div id="peace5T"></div>
 <button class="add lockable-add" onclick="addPeace5T()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🌟 平安年斗 (3000 元）</h2>
+<h2>🌟 平安年斗（<span id="pricePeace3T">載入中</span> 元）</h2>
 <div id="peace3T"></div>
 <button class="add lockable-add" onclick="addPeace3T()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <div class="section lockable-section section-locked">
-<h2>🌟 平安年斗 (1000 元）</h2>
+<h2>🌟 平安年斗（<span id="pricePeace1T">載入中</span> 元）</h2>
 <div id="peace1T"></div>
 <button class="add lockable-add" onclick="addPeace1T()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
@@ -201,6 +205,7 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <div class="section total">
 合計金額：<span id="grand">0</span> 元
 </div>
+<div id="priceConfigMessage" class="phone-msg" role="status" aria-live="polite"></div>
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設停用送出按鈕，待聯絡資料驗證通過後解鎖 -->
 <button id="submitBtn" class="submit" onclick="sendLine()" disabled>請先完成上方聯絡資料</button>
@@ -261,26 +266,90 @@ function checkSiteSchedule() {
 checkSiteSchedule();
 const scheduleTimer = setInterval(checkSiteSchedule, 1000);
 
+const GAS_WEB_APP_URL_GM_TS_ND = 'https://script.google.com/macros/s/AKfycbxJr-8sTSbcVEE7IwUNzoR2WiiT2OL7jp2BIcCeKzVAHUtDxQZfqReHsrCXZCGOXoEC8g/exec';
+let registrationPriceReady = false;
+let registrationCompleted = false;
+let currentSubmissionId = '';
+
+function gasJsonp(parameters, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `gmTsNdCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('連線逾時，請稍後再試。'));
+    }, timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = result => {
+      cleanup();
+      resolve(result);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('無法連線至光明燈報名服務，請稍後再試。'));
+    };
+    script.src = `${GAS_WEB_APP_URL_GM_TS_ND}?${new URLSearchParams({
+      ...parameters,
+      callback: callbackName
+    })}`;
+    document.head.appendChild(script);
+  });
+}
+
+function createSubmissionId() {
+  return window.crypto?.randomUUID ? window.crypto.randomUUID() :
+    `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function waitForSubmission(requestId) {
+  const deadline = Date.now() + 60000;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const result = await gasJsonp({ action: 'checkSubmission', requestId }, 5000);
+      if (result.status !== 'pending') {
+        return result;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  const detail = lastError ? `最後查詢錯誤：${lastError.message}` : '';
+  const error = new Error(`目前仍未收到報名結果；請稍後使用相同頁面重試，避免重複報名。${detail}`);
+  error.pendingSubmission = true;
+  throw error;
+}
+
 // # *11161750 聯絡電話只限10碼，開頭要09：聯絡資料即時驗證與解鎖控制
 const phoneRegex = /^09\d{8}$/;
 const contactNameInput = document.getElementById('contactName');
 const phoneInput = document.getElementById('phone');
 const phoneMsg = document.getElementById('phoneMsg');
+const addressInput = document.getElementById('contactAddress');
+const addressOptions = document.getElementById('addressOptions');
+const addressMsg = document.getElementById('addressMsg');
+let addressLookupTimer;
+let addressLookupVersion = 0;
+let addressManuallyEdited = false;
 
 function checkContactValidation() {
-  // 自動過濾掉電話中的非數字字元
   phoneInput.value = phoneInput.value.replace(/\D/g, '');
 
   const nameVal = contactNameInput.value.trim();
   const phoneVal = phoneInput.value;
   const isPhoneValid = phoneRegex.test(phoneVal);
   const isAllValid = nameVal.length > 0 && isPhoneValid;
-
   const lockableSections = document.querySelectorAll('.lockable-section');
   const lockableAddBtns = document.querySelectorAll('.lockable-add');
   const submitBtn = document.getElementById('submitBtn');
 
-  // 顯示電話格式即時提示
   if (phoneVal.length === 0) {
     phoneMsg.textContent = '※ 請先填寫聯絡人姓名與正確電話（09開頭共10碼），才能往下填寫';
     phoneMsg.style.color = '#d9534f';
@@ -298,28 +367,90 @@ function checkContactValidation() {
     phoneMsg.style.color = '#06C755';
   }
 
-  // 依據驗證結果解鎖或鎖定下方填寫區塊與按鈕
   if (isAllValid) {
-    lockableSections.forEach(sec => sec.classList.remove('section-locked'));
-    lockableAddBtns.forEach(btn => {
-      btn.disabled = false;
-      btn.textContent = '＋ 新增';
+    lockableSections.forEach(section => section.classList.remove('section-locked'));
+    lockableAddBtns.forEach(button => {
+      button.disabled = false;
+      button.textContent = '＋ 新增';
     });
-    submitBtn.disabled = false;
-    submitBtn.textContent = '送出並傳送 LINE';
+    submitBtn.disabled = !registrationPriceReady || registrationCompleted;
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : registrationPriceReady
+        ? '送出並傳送 LINE'
+        : '金額載入中，請稍候';
   } else {
-    lockableSections.forEach(sec => sec.classList.add('section-locked'));
-    lockableAddBtns.forEach(btn => {
-      btn.disabled = true;
-      btn.textContent = '＋ 新增（請先完成上方聯絡資料）';
+    lockableSections.forEach(section => section.classList.add('section-locked'));
+    lockableAddBtns.forEach(button => {
+      button.disabled = true;
+      button.textContent = '＋ 新增（請先完成上方聯絡資料）';
     });
     submitBtn.disabled = true;
-    submitBtn.textContent = '請先完成上方聯絡資料';
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : '請先完成上方聯絡資料';
   }
 }
 
 contactNameInput.addEventListener('input', checkContactValidation);
 phoneInput.addEventListener('input', checkContactValidation);
+contactNameInput.addEventListener('input', scheduleAddressLookup);
+phoneInput.addEventListener('input', scheduleAddressLookup);
+addressInput.addEventListener('input', () => {
+  addressManuallyEdited = true;
+});
+
+function scheduleAddressLookup() {
+  clearTimeout(addressLookupTimer);
+  const version = ++addressLookupVersion;
+  const contactName = contactNameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  if (!contactName || !phoneRegex.test(phone)) {
+    addressMsg.textContent = '輸入姓名及正確手機號碼後自動查詢，也可手動填寫。';
+    addressOptions.replaceChildren();
+    return;
+  }
+
+  addressMsg.textContent = '正在查詢信徒地址…';
+  addressLookupTimer = setTimeout(async () => {
+    try {
+      const result = await gasJsonp({
+        action: 'lookupAddress',
+        contactName,
+        phone
+      });
+      if (version !== addressLookupVersion) {
+        return;
+      }
+      if (result.status !== 'success') {
+        throw new Error(result.message || '地址查詢失敗。');
+      }
+
+      const addresses = result.addresses || [];
+      addressOptions.replaceChildren(
+        ...addresses.map(address => {
+          const option = document.createElement('option');
+          option.value = address;
+          return option;
+        })
+      );
+      if (addresses.length && !addressManuallyEdited) {
+        addressInput.value = addresses[0];
+        addressMsg.textContent = addresses.length > 1
+          ? '已帶入第一筆地址；可選擇其他地址或自行修改。'
+          : '已依姓名及手機帶入地址，可自行修改。';
+      } else if (addresses.length) {
+        addressMsg.textContent = '已找到地址；請確認或選擇正確地址。';
+      } else {
+        addressMsg.textContent = '查無信徒地址，請手動填寫。';
+      }
+    } catch (error) {
+      if (version === addressLookupVersion) {
+        addressMsg.textContent = `${error.message}請手動填寫地址。`;
+      }
+    }
+  }, 500);
+}
 
 // 刪除單一項目並重新計算合計金額
 function removeItem(btn) {
@@ -334,21 +465,96 @@ const removeBtnHtml = `<button type="button" class="remove" onclick="removeItem(
 
 const YEAR=2027;
 const PRICE={
-  light:300,
-  light500:500,
-  taisui:300,
-  taisui500:500,
-  petLight:300,
-  peace5M:0,
-  peace6T:6000,
-  peace5T:5000,
-  peace3T:3000,
-  peace1T:1000
+  light:0,
+  light500:0,
+  taisui:0,
+  taisui500:0,
+  petLight:0,
+  peace5M:{},
+  peace6T:0,
+  peace5T:0,
+  peace3T:0,
+  peace1T:0
+};
+const FIVE_MAIN_TYPES=["大上帝","二上帝","中殿","天上聖母","財神爺"];
+const REGISTRATION_CATEGORIES=[
+  {id:"light",name:"光明燈"},
+  {id:"light500",name:"光明燈_500元"},
+  {id:"taisui",name:"太歲"},
+  {id:"taisui500",name:"太歲_500元"},
+  {id:"petLight",name:"寵物平安燈"},
+  {id:"peace5M",name:"五大主斗"},
+  {id:"peace6T",name:"平安年斗6000元"},
+  {id:"peace5T",name:"平安年斗5000元"},
+  {id:"peace3T",name:"平安年斗3000元"},
+  {id:"peace1T",name:"平安年斗1000元"}
+];
+const PRICE_DISPLAY_IDS={
+  light:"priceLight",
+  light500:"priceLight500",
+  taisui:"priceTaisui",
+  taisui500:"priceTaisui500",
+  petLight:"pricePetLight",
+  peace6T:"pricePeace6T",
+  peace5T:"pricePeace5T",
+  peace3T:"pricePeace3T",
+  peace1T:"pricePeace1T"
 };
 const stems=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
 const branches=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
 
 function gz(y){y=+y+1911;return stems[(y-4)%10]+branches[(y-4)%12]+"年"}
+
+function getCategoryUnitPrice(categoryId, type) {
+  if (categoryId === "peace5M") {
+    return Number(PRICE.peace5M[type] || 0);
+  }
+  return Number(PRICE[categoryId] || 0);
+}
+
+async function loadRegistrationConfig() {
+  const message = document.getElementById('priceConfigMessage');
+  try {
+    const result = await gasJsonp({ action: 'getRegistrationConfig' });
+    if (result.status !== 'success') {
+      throw new Error(result.message || '無法取得報名金額。');
+    }
+
+    const unitAmounts = result.unitAmounts || {};
+    const flatCategoryIds = REGISTRATION_CATEGORIES
+      .map(category => category.id)
+      .filter(categoryId => categoryId !== 'peace5M');
+    flatCategoryIds.forEach(categoryId => {
+      const amount = Number(unitAmounts[categoryId]);
+      if (!Number.isInteger(amount) || amount <= 0) {
+        throw new Error(`「${categoryId}」金額設定無效。`);
+      }
+      PRICE[categoryId] = amount;
+      document.getElementById(PRICE_DISPLAY_IDS[categoryId]).textContent = amount;
+    });
+
+    const fiveMainAmounts = unitAmounts.peace5M || {};
+    const parsedFiveMainAmounts = {};
+    FIVE_MAIN_TYPES.forEach(type => {
+      const amount = Number(fiveMainAmounts[type]);
+      if (!Number.isInteger(amount) || amount < 0) {
+        throw new Error(`「五大主斗／${type}」金額設定無效。`);
+      }
+      parsedFiveMainAmounts[type] = amount;
+    });
+    PRICE.peace5M = parsedFiveMainAmounts;
+
+    registrationPriceReady = true;
+    message.textContent = '';
+    calc();
+    checkContactValidation();
+  } catch (error) {
+    message.textContent = `無法取得報名金額：${error.message}`;
+    message.style.color = '#d9534f';
+    registrationPriceReady = false;
+    checkContactValidation();
+  }
+}
 
 function addLight(targetId = 'light'){
   const html = `
@@ -528,10 +734,10 @@ function addNewbie(){
 
 function calc(){
   let t=0;
-  ["light","light500","taisui","taisui500","petLight","peace5M","peace6T","peace5T","peace3T","peace1T"].forEach(id=>{
-    document.querySelectorAll(`#${id} .item`).forEach(i=>{
-      if(i.querySelector(".n")?.value.trim() && i.querySelector(".y")?.value.trim()) {
-        t += PRICE[id];
+  REGISTRATION_CATEGORIES.forEach(category=>{
+    document.querySelectorAll(`#${category.id} .item`).forEach(item=>{
+      if(item.querySelector(".n")?.value.trim() && item.querySelector(".y")?.value.trim()) {
+        t += getCategoryUnitPrice(category.id, item.querySelector(".t")?.value || '');
       }
     });
   });
@@ -540,217 +746,217 @@ function calc(){
 
 document.body.addEventListener("input", calc);
 
-function sendLine(){
-  // # *11161750 聯絡電話只限10碼，開頭要09：送出前再次驗證姓名與電話格式
-  const contactNameVal = document.getElementById('contactName').value.trim();
-  const phoneVal = document.getElementById('phone').value.trim();
-
-  if(!contactNameVal || !phoneVal){
-    alert("請填寫聯絡人姓名與聯絡電話");
+async function sendLine() {
+  const contactNameVal = contactNameInput.value.trim();
+  const phoneVal = phoneInput.value.trim();
+  const addressVal = addressInput.value.trim();
+  if (!contactNameVal || !phoneRegex.test(phoneVal)) {
+    alert('請填寫聯絡人姓名與正確的 09 開頭 10 碼手機號碼。');
+    return;
+  }
+  if (!addressVal) {
+    alert('請填寫聯絡人地址；若查無資料，請手動輸入。');
+    addressInput.focus();
+    return;
+  }
+  if (!registrationPriceReady) {
+    alert('目前無法取得報名金額，請稍後重新整理頁面再試。');
     return;
   }
 
-  if(!phoneRegex.test(phoneVal)){
-    alert("聯絡電話只限10碼，開頭要09");
-    document.getElementById('phone').focus();
-    return;
-  }
-
-  let m = `【龍天宮 ${YEAR} 年度 光明燈太歲年斗 報名表】\n`;
-  m += `聯絡人：${contactNameVal}\n`;
-  m += `電話：${phoneVal}\n`;
-  m += `────────────\n`;
-
-  let grandTotal = 0;  
- 
-  const categories = [
-    { id: "light",     name: "光明燈",       price: PRICE.light     },
-    { id: "light500",  name: "光明燈_500元", price: PRICE.light500  },
-    { id: "taisui",    name: "太歲",         price: PRICE.taisui    },
-    { id: "taisui500", name: "太歲_500元",   price: PRICE.taisui500 },
-    { id: "petLight",  name: "寵物平安燈",   price: PRICE.petLight  },
-    { id: "peace5M",   name: "五大主斗",     price: PRICE.peace5M   },
-    { id: "peace6T",   name: "平安年斗6000元", price: PRICE.peace6T },
-    { id: "peace5T",   name: "平安年斗5000元", price: PRICE.peace5T },
-    { id: "peace3T",   name: "平安年斗3000元", price: PRICE.peace3T },
-    { id: "peace1T",   name: "平安年斗1000元", price: PRICE.peace1T },
-  ];
-
-  categories.forEach(cat => {
-    const items = document.querySelectorAll(`#${cat.id} .item`);
-    if (items.length === 0) return;  
-
-    let categoryTotal = 0;
-    let index = 1;
-
-    items.forEach(item => {
-      const name = item.querySelector(".n")?.value?.trim();
-      const year = item.querySelector(".y")?.value?.trim();
-      const typeElem = item.querySelector(".t");
-      const custom = item.querySelector(".c")?.value?.trim();
-
-      if (!name || !year) return;
-
-      let type = custom || (typeElem ? typeElem.value : "");
-      let line = `${index}. ${cat.name} ${name} 民國${year} ${gz(year)}`;
-      if(type) line += `【${type}】`;
-      line += `\n`;
-
-      m += line;
-      categoryTotal += cat.price;
-      index++;
-    });
-
-    if (categoryTotal > 0 || cat.id === "peace5M") {
-      m += `小計：${categoryTotal} 元\n`;
-      m += `=============\n`;
-      grandTotal += categoryTotal;
-    }
-  });
-
-  m += `新增或更新資料：\n`;
-  document.querySelectorAll("#newbie .item").forEach((item, idx) => {
-    const type = item.querySelector(".t")?.value;
-    const name = item.querySelector(".n")?.value?.trim();
-    const address = item.querySelector(".Ad")?.value?.trim();
-    const lunar = item.querySelector(".l")?.value?.trim();
-    const time = item.querySelector(".time")?.value?.trim();
-    const items = item.querySelector(".items")?.value?.trim();
-
-    if (name && lunar) {
-      m += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}\n`;
-    }
-  });
-
-  m += `────────────\n`;
-  m += `合計金額：${grandTotal} 元`;
-
-  const lineUrl = "https://line.me/R/oaMessage/@813bpsag/?" + encodeURIComponent(m);
-  window.open(lineUrl, '_blank');
-
-  alert("已開啟 LINE 確認訊息，請確認後傳送！\n同時資料正在背景存檔...");
-
-  // 背景送資料到 Sheet (將每個項目獨立成欄位傳送)
-  let formData = new URLSearchParams();
-  formData.append('contactName', contactNameVal);
-  formData.append('phone', phoneVal);
-  formData.append('total', grandTotal);
-
-  let lightItems = '';
-  document.querySelectorAll("#light .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    const type = item.querySelector(".c")?.value?.trim() || item.querySelector(".t")?.value || '';
-    if (name && year) {
-      lightItems += `${idx+1}. ${name} 民國${year} ${gz(year)}【${type}】   `;
-    }
-  });
-  formData.append('lightItems', lightItems);
-
-  let light500Items = '';
-  document.querySelectorAll("#light500 .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    const type = item.querySelector(".c")?.value?.trim() || item.querySelector(".t")?.value || '';
-    if (name && year) {
-      light500Items += `${idx+1}. ${name} 民國${year} ${gz(year)}【${type}】   `;
-    }
-  });
-  formData.append('light500Items', light500Items);
-
-  let taisuiItems = '';
-  document.querySelectorAll("#taisui .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    if (name && year) {
-      taisuiItems += `${idx+1}. ${name} 民國${year} ${gz(year)}   `;
-    }
-  });
-  formData.append('taisuiItems', taisuiItems);
-
-  let taisui500Items = '';
-  document.querySelectorAll("#taisui500 .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    if (name && year) {
-      taisui500Items += `${idx+1}. ${name} 民國${year} ${gz(year)}   `;
-    }
-  });
-  formData.append('taisui500Items', taisui500Items);
-
-  let petLightItems = '';
-  document.querySelectorAll("#petLight .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    const species = item.querySelector(".c")?.value?.trim() || item.querySelector(".t")?.value || '';
-    if (name && year) {
-      petLightItems += `${idx+1}. ${name} 民國${year} ${gz(year)}【${species}】   `;
-    }
-  });
-  formData.append('petLightItems', petLightItems);
-
-  let peace5MItems = '';
-  document.querySelectorAll("#peace5M .item").forEach((item, idx) => {
-    const name = item.querySelector(".n")?.value?.trim();
-    const year = item.querySelector(".y")?.value?.trim();
-    const type = item.querySelector(".t")?.value || '';
-    if (name && year) {
-      peace5MItems += `${idx+1}. ${name} 民國${year} ${gz(year)}【${type}】   `;
-    }
-  });
-  formData.append('peace5MItems', peace5MItems);
-
-  // 獨立拆分 4 種平安年斗傳送
-  const peaceCategories = [
-    { id: "peace6T", key: "peace6TItems" },
-    { id: "peace5T", key: "peace5TItems" },
-    { id: "peace3T", key: "peace3TItems" },
-    { id: "peace1T", key: "peace1TItems" }
-  ];
-
-  peaceCategories.forEach(cat => {
-    let itemsStr = '';
-    document.querySelectorAll(`#${cat.id} .item`).forEach((item, idx) => {
-      const name = item.querySelector(".n")?.value?.trim();
-      const year = item.querySelector(".y")?.value?.trim();
-      const type = item.querySelector(".t")?.value || '';
-      if (name && year) {
-        itemsStr += `${idx+1}. ${name} 民國${year} ${gz(year)}【${type}】   `;
+  const participants = [];
+  let hasIncompleteParticipant = false;
+  REGISTRATION_CATEGORIES.forEach(category => {
+    document.querySelectorAll(`#${category.id} .item`).forEach(item => {
+      const name = item.querySelector('.n')?.value.trim() || '';
+      const year = item.querySelector('.y')?.value.trim() || '';
+      if (!name && !year) {
+        return;
       }
+      if (!name || !/^\d{1,3}$/.test(year)) {
+        hasIncompleteParticipant = true;
+        return;
+      }
+
+      const typeSelect = item.querySelector('.t');
+      const customType = item.querySelector('.c')?.value.trim() || '';
+      const selectedType = typeSelect?.value || '';
+      const type = category.id === 'petLight' && selectedType === '其他(自行輸入)'
+        ? customType
+        : customType || selectedType;
+      if (
+        (category.id === 'peace5M' && !FIVE_MAIN_TYPES.includes(type)) ||
+        (category.id === 'petLight' && !type)
+      ) {
+        hasIncompleteParticipant = true;
+        return;
+      }
+      participants.push({ categoryId: category.id, name, year, type });
     });
-    formData.append(cat.key, itemsStr);
   });
+  if (hasIncompleteParticipant) {
+    alert('請確認每位參加者都已填寫姓名、1 至 3 位數的民國出生年及必要類型。');
+    return;
+  }
+  if (!participants.length) {
+    alert('請至少填寫一位光明燈、太歲、五大主斗或年斗參加者。');
+    return;
+  }
 
-  let newbieItems = '';
-  document.querySelectorAll("#newbie .item").forEach((item, idx) => {
-    const type = item.querySelector(".t")?.value || '';
-    const name = item.querySelector(".n")?.value?.trim();
-    const address = item.querySelector(".Ad")?.value?.trim();
-    const lunar = item.querySelector(".l")?.value?.trim();
-    const time = item.querySelector(".time")?.value?.trim();
-    const items = item.querySelector(".items")?.value?.trim();
-    if (name && lunar) {
-      newbieItems += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}   `;
-    }
-  });
-  formData.append('newbieItems', newbieItems);
+  const grandTotal = participants.reduce(
+    (total, participant) =>
+      total + getCategoryUnitPrice(participant.categoryId, participant.type),
+    0
+  );
+  const newbieItems = [...document.querySelectorAll('#newbie .item')]
+    .map((item, index) => {
+      const type = item.querySelector('.t')?.value || '';
+      const name = item.querySelector('.n')?.value.trim() || '';
+      const address = item.querySelector('.Ad')?.value.trim() || '';
+      const lunar = item.querySelector('.l')?.value.trim() || '';
+      const time = item.querySelector('.time')?.value.trim() || '';
+      const items = item.querySelector('.items')?.value.trim() || '';
+      return name && lunar
+        ? `${index + 1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}`
+        : '';
+    })
+    .filter(Boolean);
 
-  fetch('https://script.google.com/macros/s/AKfycbxJr-8sTSbcVEE7IwUNzoR2WiiT2OL7jp2BIcCeKzVAHUtDxQZfqReHsrCXZCGOXoEC8g/exec', {
-    method: 'POST',
-    body: formData
-  })
-  .then(response => response.text())
-  .then(result => {
-    if (result.trim() === "success") {
-      console.log("資料已存檔");
-    } else {
-      console.error("存檔失敗");
-    }
-  })
-  .catch(error => {
-    console.error("網路錯誤", error);
+  const lineMessage = [
+    `【龍天宮 ${YEAR} 年度 光明燈太歲平安年斗報名表】`,
+    `聯絡人：${contactNameVal}`,
+    `電話：${phoneVal}`,
+    `地址：${addressVal}`,
+    '────────────',
+    ...REGISTRATION_CATEGORIES.flatMap(category => {
+      const categoryItems = participants.filter(
+        participant => participant.categoryId === category.id
+      );
+      if (!categoryItems.length) {
+        return [];
+      }
+      const details = categoryItems.map((participant, index) => {
+        const type = participant.type ? `【${participant.type}】` : '';
+        return `${index + 1}. ${category.name} ${participant.name} 民國${participant.year} ${gz(participant.year)}${type}`;
+      });
+      const subtotal = categoryItems.reduce(
+        (total, participant) =>
+          total + getCategoryUnitPrice(category.id, participant.type),
+        0
+      );
+      return [...details, `小計：${subtotal} 元`];
+    }),
+    '=============\n新增或更新資料：',
+    ...(newbieItems.length ? newbieItems : ['無']),
+    '────────────',
+    `合計金額：${grandTotal} 元`
+  ].join('\n');
+
+  const requestId = currentSubmissionId || createSubmissionId();
+  currentSubmissionId = requestId;
+  const formData = new URLSearchParams({
+    action: 'submitRegistration',
+    requestId,
+    contactName: contactNameVal,
+    phone: phoneVal,
+    address: addressVal,
+    total: String(grandTotal),
+    participants: JSON.stringify(participants),
+    newbieItems: newbieItems.join(' ｜ ')
   });
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerText = '資料傳送中，請稍後...';
+
+  const lineTab = window.open('about:blank', '_blank');
+  if (!lineTab) {
+    currentSubmissionId = '';
+    btn.disabled = false;
+    btn.innerText = '送出並傳送 LINE';
+    alert('瀏覽器封鎖了 LINE 視窗，請允許此網站開啟彈出視窗後再送出。');
+    return;
+  }
+  lineTab.document.open();
+  lineTab.document.write(`<!doctype html><html lang="zh-TW"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>龍天宮光明燈太歲年斗報名</title>
+    <style>
+      *{box-sizing:border-box}
+      html,body{min-height:100%;margin:0}
+      body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f5f5;color:#8B0000;font-family:"Microsoft JhengHei",sans-serif;text-align:center}
+      p{margin:0;font-size:clamp(24px,6vw,36px);font-weight:700;line-height:1.5;animation:pulse 1.4s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.68;transform:scale(1.035)}}
+      @media(prefers-reduced-motion:reduce){p{animation:none}}
+    </style>
+  </head><body><main role="status" aria-live="polite"><p>報名資料傳送中，完成後將開啟 LINE…</p></main></body></html>`);
+  lineTab.document.close();
+
+  let result;
+  try {
+    try {
+      await fetch(GAS_WEB_APP_URL_GM_TS_ND, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: formData
+      });
+    } catch (error) {
+      const uncertainError = new Error(`無法確認送出結果：${error.message}`);
+      uncertainError.pendingSubmission = true;
+      throw uncertainError;
+    }
+    result = await waitForSubmission(requestId);
+    if (result.status !== 'success') {
+      throw new Error(result.message || '報名資料寫入失敗。');
+    }
+  } catch (error) {
+    if (!lineTab.closed) {
+      lineTab.close();
+    }
+    if (!error.pendingSubmission) {
+      currentSubmissionId = '';
+    }
+    console.error(error);
+    alert(`報名未確認成功：${error.message}`);
+    btn.disabled = !registrationPriceReady || registrationCompleted;
+    btn.innerText = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : registrationPriceReady
+        ? '送出並傳送 LINE'
+        : '金額載入中，請稍候';
+    return;
+  }
+
+  currentSubmissionId = '';
+  registrationCompleted = true;
+  btn.innerText = '報名已成功，請回首頁';
+  const receiptMessage =
+    `\n收據編號：${result.receiptNo}\n收據 PDF：${result.pdfUrl}`;
+  const lineUrl =
+    `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(`${lineMessage}${receiptMessage}`)}`;
+  if (result.telegramStatus !== 'success') {
+    alert(
+      `報名資料已寫入光明燈太歲年斗報名表及收入表。\n` +
+      `收據編號：${result.receiptNo}\n` +
+      `Telegram 通知未成功：${result.telegramError || '請聯絡廟方確認。'}`
+    );
+  }
+  if (lineTab.closed) {
+    alert('報名已成功，但 LINE 暫存視窗已關閉；將改由目前頁面開啟 LINE。');
+    window.location.href = lineUrl;
+    return;
+  }
+  try {
+    lineTab.location.href = lineUrl;
+  } catch (error) {
+    console.error('報名已成功，但無法將暫存視窗導向 LINE。', error);
+    alert('報名成功；無法開啟 LINE 暫存視窗，將改由目前頁面開啟 LINE。');
+    window.location.href = lineUrl;
+  }
 }
+
+loadRegistrationConfig();
+checkContactValidation();
 </script>
 
 </body>
