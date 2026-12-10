@@ -655,6 +655,20 @@ function createQrSvg_(text) {
   for (let index = 8; index < 15; index += 1) setFunction(8, size - 15 + index, ((formatBits >>> index) & 1) !== 0);
   setFunction(8, size - 8, true);
 
+  let versionRemainder = version;
+  for (let index = 0; index < 12; index += 1) {
+    versionRemainder =
+      (versionRemainder << 1) ^ (((versionRemainder >>> 11) & 1) * 0x1F25);
+  }
+  const versionBits = (version << 12) | versionRemainder;
+  for (let index = 0; index < 18; index += 1) {
+    const bit = ((versionBits >>> index) & 1) !== 0;
+    const x = size - 11 + (index % 3);
+    const y = Math.floor(index / 3);
+    setFunction(x, y, bit);
+    setFunction(y, x, bit);
+  }
+
   const dataBits = [];
   codewords.forEach(codeword => appendQrBits_(dataBits, codeword, 8));
   let bitIndex = 0;
