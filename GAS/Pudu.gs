@@ -603,7 +603,7 @@ function createRegistrationPdf_(folderId, receipt) {
     ["選項人數", receipt.count],
     ["系統備註", receipt.systemNote || "無"],
     ["經手人", "LTG官方Line"],
-    ["經手人備註", "未收"]
+    ["經手人備註", "未收款"]
   ];
   const fieldMarkup = fields.map(([label, value]) =>
     `<p><b>${htmlEscape_(label)}：</b>${htmlEscape_(value).replace(/\n/g, "；")}</p>`

@@ -633,7 +633,7 @@ function createRegistrationPdf_(folderId, receipt) {
     ["選項人數", receipt.count],
     ["系統備註", receipt.systemNote || "無"],
     ["經手人", receipt.handler || "未填"],
-    ["經手人備註", receipt.handlerNote || "無"]
+    ["經手人備註", receipt.handlerNote || "未收款"]
   ];
   const fieldMarkup = fields.map(([label, value]) =>
     `<p><b>${htmlEscape_(label)}：</b>${htmlEscape_(value).replace(/\n/g, "；")}</p>`

@@ -613,7 +613,7 @@ function createRegistrationPdf_(folderId, receipt) {
     ["收到金額", `NT$ ${Number(receipt.totalAmount).toLocaleString("en-US")}`],
     ["選項人數", receipt.count],
     ["經手人", "LTG官方Line"],
-    ["經手人備註", "未收"]
+    ["經手人備註", "未收款"]
   ];
   const fieldMarkup = fields.map(([label, value]) =>
     `<p><b>${htmlEscape_(label)}：</b>${htmlEscape_(value).replace(/\n/g, "；")}</p>`

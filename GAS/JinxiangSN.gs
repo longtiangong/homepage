@@ -540,7 +540,7 @@ function createJinxiangPdf_(folderId, receipt) {
     ["選項人數", receipt.count],
     ["系統備註", receipt.systemNote || "無"],
     ["經手人", "LTG官方Line"],
-    ["經手人備註", "進香報名系統自動產生"]
+    ["經手人備註", "未收款"]
   ];
   const fieldMarkup = fields.map(([label, value]) =>
     `<p><b>${escapeHtml_(label)}：</b>${escapeHtml_(value).replace(/\n/g, "；")}</p>`
