@@ -184,9 +184,9 @@ Apps Script「專案設定 → 指令碼屬性」設定：
 
 ## 三月聖誕全家補運報名、收入表與收據整合
 
-`4Shendanfamily.html` 使用 `GAS/ShendanfamilyMarch.gs`，提交後會寫入原本綁定試算表的「三月聖誕全家補運」工作表及收入表，並產生每日流水號收據與 A5 直式「收執聯／存根聯」PDF。PDF 兩聯皆含可開啟 PDF 的 QR Code；收入表保存 PDF 連結。LINE 訊息與 Telegram 通知附收據編號及 PDF 連結，不附 QR Code 連結。
+`4Shendanfamily.html` 使用既有的 `GAS/Shendanfamily.gs`，提交後會寫入原本綁定試算表的「三月聖誕全家補運」工作表及收入表，並產生每日流水號收據與 A5 直式「收執聯／存根聯」PDF。PDF 兩聯皆含可開啟 PDF 的 QR Code；收入表保存 PDF 連結。LINE 訊息與 Telegram 通知附收據編號及 PDF 連結，不附 QR Code 連結。
 
-部署前，請將 `GAS/ShendanfamilyMarch.gs` 同步至原三月聖誕 Apps Script 專案，在「專案設定 → 指令碼屬性」設定下列值。屬性值勿提交至 Git 或寫入 HTML：
+部署前，請用此處更新後的 `GAS/Shendanfamily.gs` **取代原 Apps Script 專案中同名檔案的內容**，不要把它另加成新 `.gs` 檔案；同一 Apps Script 專案只能保留一組 `doGet`／`doPost` 入口。再於「專案設定 → 指令碼屬性」設定下列值。屬性值勿提交至 Git 或寫入 HTML：
 
 | 指令碼屬性 | 用途 |
 | --- | --- |
