@@ -705,18 +705,30 @@ function submitRegistration_(data) {
       throw error;
     }
 
+    const formattedTime = now.toLocaleString("zh-TW", {
+      timeZone: SETTINGS.timezone
+    });
     const telegramResult = sendTelegramMessage_(
       config.telegramBotToken,
       config.telegramChatId,
       [
-        "【龍天宮 116(2027) 年光明燈太歲平安年斗報名】",
-        `收據編號：${receiptNo}`,
+        "🔔 【光明燈太歲年斗 - 收到新報名】",
+        `填單時間：${formattedTime}`,
         `聯絡人：${contactName}`,
         `電話：${phone}`,
-        `地址：${address}`,
-        ...detailLines,
-        `新增/更新：${newbieItems || "無"}`,
-        `總金額：${totalAmount} 元`,
+        `光明燈項目：${groupedItems.light.join(" ｜ ")}`,
+        `光明燈_500元項目：${groupedItems.light500.join(" ｜ ")}`,
+        `太歲項目：${groupedItems.taisui.join(" ｜ ")}`,
+        `太歲_500元項目：${groupedItems.taisui500.join(" ｜ ")}`,
+        `寵物平安燈項目：${groupedItems.petLight.join(" ｜ ")}`,
+        `五大主斗項目：${groupedItems.peace5M.join(" ｜ ")}`,
+        `平安主斗陸仟項目：${groupedItems.peace6T.join(" ｜ ")}`,
+        `平安主斗伍仟項目：${groupedItems.peace5T.join(" ｜ ")}`,
+        `平安主斗參仟項目：${groupedItems.peace3T.join(" ｜ ")}`,
+        `平安主斗壹仟項目：${groupedItems.peace1T.join(" ｜ ")}`,
+        `新增/更新：${newbieItems}`,
+        `💰 總金額：${totalAmount} 元`,
+        `收據編號：${receiptNo}`,
         `收據 PDF：${pdfFile.getUrl()}`
       ].join("\n")
     );
