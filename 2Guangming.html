@@ -844,7 +844,10 @@ async function sendLine() {
           total + getCategoryUnitPrice(category.id, participant.type),
         0
       );
-      return [...details, `小計：${subtotal} 元`];
+      const notice = category.id === 'peace5M'
+        ? ['(此次金額未計算，詳細請洽宮𥚃確認)']
+        : [];
+      return [...details, ...notice, `小計：${subtotal} 元`];
     }),
     '=============\n新增或更新資料：',
     ...(newbieItems.length ? newbieItems : ['無']),

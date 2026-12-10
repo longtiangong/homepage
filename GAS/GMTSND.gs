@@ -722,6 +722,9 @@ function submitRegistration_(data) {
         `太歲_500元項目：${groupedItems.taisui500.join(" ｜ ")}`,
         `寵物平安燈項目：${groupedItems.petLight.join(" ｜ ")}`,
         `五大主斗項目：${groupedItems.peace5M.join(" ｜ ")}`,
+        ...(groupedItems.peace5M.length
+          ? ["(此次金額未計算，詳細請洽宮𥚃確認)"]
+          : []),
         `平安主斗陸仟項目：${groupedItems.peace6T.join(" ｜ ")}`,
         `平安主斗伍仟項目：${groupedItems.peace5T.join(" ｜ ")}`,
         `平安主斗參仟項目：${groupedItems.peace3T.join(" ｜ ")}`,
