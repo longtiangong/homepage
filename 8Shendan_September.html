@@ -130,18 +130,24 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <label for="phone">聯絡電話</label>
 <input id="phone" type="tel" maxlength="10" pattern="^09\d{8}$" title="請輸入以 09 開頭且共 10 碼的手機號碼" placeholder="例如：0912345678" required>
 <div id="phoneMsg" class="phone-msg" style="color:#d9534f;">※ 請先填寫聯絡人姓名與正確電話（09開頭共10碼），才能往下填寫</div>
+<label for="contactAddress">聯絡人地址</label>
+<input id="contactAddress" type="text" list="addressOptions" placeholder="輸入姓名及手機後自動查詢，也可手動填寫" autocomplete="street-address" required>
+<datalist id="addressOptions"></datalist>
+<div id="addressMsg" class="phone-msg">請填寫地址；查無資料時可手動輸入。</div>
 </div>
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設鎖定下方區塊，待聯絡資料驗證通過後解鎖 -->
 <div class="section lockable-section section-locked">
-<h2>🌟 補運（每位300 元）</h2>
+<h2>🌟 補運（每位<span id="buyunPrice">載入中</span> 元）</h2>
+<div id="buyunPriceMessage" class="phone-msg"></div>
 <div id="Buyun"></div>
 <button class="add lockable-add" onclick="addBuyun()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
 
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設鎖定下方區塊，待聯絡資料驗證通過後解鎖 -->
 <div class="section lockable-section section-locked">
-<h2>🔥 補財庫（每位300 元）</h2>
+<h2>🔥 補財庫（每位<span id="buchaikuPrice">載入中</span> 元）</h2>
+<div id="buchaikuPriceMessage" class="phone-msg"></div>
 <div id="Buchaiku"></div>
 <button class="add lockable-add" onclick="addBuchaiku()" disabled>＋ 新增（請先完成上方聯絡資料）</button>
 </div>
@@ -156,6 +162,7 @@ input,select{width:100%;font-size:16px;padding:8px;box-sizing:border-box;margin-
 <div class="section total">
 合計金額：<span id="grand">0</span> 元
 </div>
+<div id="priceConfigMessage" class="phone-msg" role="status" aria-live="polite"></div>
 
 <!-- // # * 改了：加上 id="submitBtn" 方便控制按鈕狀態 -->
 <!-- # *11161750 聯絡電話只限10碼，開頭要09：預設停用送出按鈕，待聯絡資料驗證通過後解鎖 -->
@@ -224,10 +231,80 @@ checkSiteSchedule();
 const scheduleTimer = setInterval(checkSiteSchedule, 1000);
 
 // # *11161750 聯絡電話只限10碼，開頭要09：聯絡資料即時驗證與解鎖控制
+const GAS_WEB_APP_URL_GM_TS_ND = 'https://script.google.com/macros/s/AKfycbzECX5P4m7aonZbMfevkqsoOXldsUmJ8V-3qxiOOnTlwmCuZY7ZE1Hrr0AvEyb6xtJ5/exec';
+const REGISTRATION_SHEET_NAME = '九月聖誕';
+const YEAR = 2027;
+const PRICE = { Buyun: 0, Buchaiku: 0 };
+let registrationPriceReady = false;
+let registrationCompleted = false;
+let currentSubmissionId = '';
+
+function gasJsonp(parameters, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `junSepCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('連線逾時，請稍後再試。'));
+    }, timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = result => {
+      cleanup();
+      resolve(result);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('無法連線至聖誕報名服務，請稍後再試。'));
+    };
+    script.src = `${GAS_WEB_APP_URL_GM_TS_ND}?${new URLSearchParams({
+      ...parameters,
+      callback: callbackName
+    })}`;
+    document.head.appendChild(script);
+  });
+}
+
+function createSubmissionId() {
+  return window.crypto?.randomUUID ? window.crypto.randomUUID() :
+    `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+async function waitForSubmission(requestId) {
+  const deadline = Date.now() + 60000;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const result = await gasJsonp({ action: 'checkSubmission', requestId }, 5000);
+      if (result.status !== 'pending') {
+        return result;
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  const detail = lastError ? `最後查詢錯誤：${lastError.message}` : '';
+  const error = new Error(`目前仍未收到報名結果；請稍後使用相同頁面重試，避免重複報名。${detail}`);
+  error.pendingSubmission = true;
+  throw error;
+}
+
 const phoneRegex = /^09\d{8}$/;
 const contactNameInput = document.getElementById('contactName');
 const phoneInput = document.getElementById('phone');
 const phoneMsg = document.getElementById('phoneMsg');
+const addressInput = document.getElementById('contactAddress');
+const addressOptions = document.getElementById('addressOptions');
+const addressMsg = document.getElementById('addressMsg');
+let addressLookupTimer;
+let addressLookupVersion = 0;
+let addressManuallyEdited = false;
 
 function checkContactValidation() {
   // 自動過濾掉電話中的非數字字元
@@ -268,8 +345,12 @@ function checkContactValidation() {
       btn.disabled = false;
       btn.textContent = '＋ 新增';
     });
-    submitBtn.disabled = false;
-    submitBtn.textContent = '送出並傳送 LINE';
+    submitBtn.disabled = !registrationPriceReady || registrationCompleted;
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : registrationPriceReady
+        ? '送出並傳送 LINE'
+        : '金額載入中，請稍候';
   } else {
     lockableSections.forEach(sec => sec.classList.add('section-locked'));
     lockableAddBtns.forEach(btn => {
@@ -277,15 +358,98 @@ function checkContactValidation() {
       btn.textContent = '＋ 新增（請先完成上方聯絡資料）';
     });
     submitBtn.disabled = true;
-    submitBtn.textContent = '請先完成上方聯絡資料';
+    submitBtn.textContent = registrationCompleted
+      ? '報名已成功，請回首頁'
+      : '請先完成上方聯絡資料';
   }
 }
 
 contactNameInput.addEventListener('input', checkContactValidation);
 phoneInput.addEventListener('input', checkContactValidation);
+contactNameInput.addEventListener('input', scheduleAddressLookup);
+phoneInput.addEventListener('input', scheduleAddressLookup);
+addressInput.addEventListener('input', () => {
+  addressManuallyEdited = true;
+});
 
-const YEAR=2027;
-const PRICE={Buyun:300,Buchaiku:300};
+function scheduleAddressLookup() {
+  clearTimeout(addressLookupTimer);
+  const version = ++addressLookupVersion;
+  const contactName = contactNameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  if (!contactName || !phoneRegex.test(phone)) {
+    addressMsg.textContent = '輸入姓名及正確手機號碼後自動查詢，也可手動填寫。';
+    addressOptions.replaceChildren();
+    return;
+  }
+  addressMsg.textContent = '正在查詢信徒地址…';
+  addressLookupTimer = setTimeout(async () => {
+    try {
+      const result = await gasJsonp({ action: 'lookupAddress', contactName, phone });
+      if (version !== addressLookupVersion) return;
+      if (result.status !== 'success') {
+        throw new Error(result.message || '地址查詢失敗。');
+      }
+      const addresses = result.addresses || [];
+      addressOptions.replaceChildren(...addresses.map(address => {
+        const option = document.createElement('option');
+        option.value = address;
+        return option;
+      }));
+      if (addresses.length && !addressManuallyEdited) {
+        addressInput.value = addresses[0];
+        addressMsg.textContent = addresses.length > 1
+          ? '已帶入第一筆地址；可選擇其他地址或自行修改。'
+          : '已依姓名及手機帶入地址，可自行修改。';
+      } else if (addresses.length) {
+        addressMsg.textContent = '已找到地址；請確認或選擇正確地址。';
+      } else {
+        addressMsg.textContent = '查無信徒地址，請手動填寫。';
+      }
+    } catch (error) {
+      if (version === addressLookupVersion) {
+        addressMsg.textContent = `${error.message}請手動填寫地址。`;
+      }
+    }
+  }, 500);
+}
+
+async function loadRegistrationConfig() {
+  const messages = [
+    document.getElementById('buyunPriceMessage'),
+    document.getElementById('buchaikuPriceMessage')
+  ];
+  try {
+    const result = await gasJsonp({
+      action: 'getRegistrationConfig',
+      sheetName: REGISTRATION_SHEET_NAME
+    });
+    const buyunAmount = Number(result.unitAmounts?.Buyun);
+    const buchaikuAmount = Number(result.unitAmounts?.Buchaiku);
+    if (
+      result.status !== 'success' ||
+      !Number.isInteger(buyunAmount) || buyunAmount <= 0 ||
+      !Number.isInteger(buchaikuAmount) || buchaikuAmount <= 0
+    ) {
+      throw new Error(result.message || '補運或補財庫金額設定無效。');
+    }
+    PRICE.Buyun = buyunAmount;
+    PRICE.Buchaiku = buchaikuAmount;
+    registrationPriceReady = true;
+    document.getElementById('buyunPrice').textContent = buyunAmount;
+    document.getElementById('buchaikuPrice').textContent = buchaikuAmount;
+    messages.forEach(message => {
+      message.textContent = '';
+    });
+    calc();
+    checkContactValidation();
+  } catch (error) {
+    messages.forEach(message => {
+      message.textContent = `無法取得報名金額：${error.message}`;
+      message.style.color = '#d9534f';
+    });
+  }
+}
 
 const stems=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
 const branches=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
@@ -396,244 +560,202 @@ function calc(){
 // ===== 即時更新 =====
 document.body.addEventListener("input",calc);
 
-// ===== LINE送出 =====
-function sendLine(){
+function collectParticipants(containerId, categoryName) {
+  const participants = [];
+  let hasIncompleteParticipant = false;
+  document.querySelectorAll(`#${containerId} .item`).forEach(item => {
+    const name = item.querySelector('.n')?.value.trim() || '';
+    const year = item.querySelector('.y')?.value.trim() || '';
+    if (!name && !year) return;
+    if (!name || !/^\d{1,3}$/.test(year) || Number(year) < 1) {
+      hasIncompleteParticipant = true;
+      return;
+    }
+    participants.push({ name, year });
+  });
+  if (hasIncompleteParticipant) {
+    throw new Error(`請確認每位${categoryName}參加者都已填寫姓名及有效民國出生年。`);
+  }
+  return participants;
+}
 
-  // # *11161750 聯絡電話只限10碼，開頭要09：送出前再次驗證姓名與電話格式
-  const contactNameVal = document.getElementById('contactName').value.trim();
-  const phoneVal = document.getElementById('phone').value.trim();
+function collectNewbieItems() {
+  return [...document.querySelectorAll('#newbie .item')]
+    .map((item, index) => {
+      const type = item.querySelector('.t')?.value || '';
+      const name = item.querySelector('.n')?.value.trim() || '';
+      const address = item.querySelector('.Ad')?.value.trim() || '';
+      const lunar = item.querySelector('.l')?.value.trim() || '';
+      const time = item.querySelector('.time')?.value.trim() || '';
+      const items = item.querySelector('.items')?.value.trim() || '';
+      return name && lunar
+        ? `${index + 1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}`
+        : '';
+    })
+    .filter(Boolean);
+}
 
-  if(!contactNameVal || !phoneVal){
-    alert("請填寫聯絡人姓名與聯絡電話");
+async function sendLine() {
+  const contactNameVal = contactNameInput.value.trim();
+  const phoneVal = phoneInput.value.trim();
+  const addressVal = addressInput.value.trim();
+  if (!contactNameVal || !phoneRegex.test(phoneVal)) {
+    alert('請填寫聯絡人姓名及 09 開頭的 10 碼手機號碼。');
+    return;
+  }
+  if (!addressVal) {
+    alert('請填寫聯絡人地址；查無資料時可手動輸入。');
+    addressInput.focus();
+    return;
+  }
+  if (!registrationPriceReady) {
+    alert('目前無法取得報名金額，請稍後再試。');
     return;
   }
 
-  if(!phoneRegex.test(phoneVal)){
-    alert("聯絡電話只限10碼，開頭要09");
-    document.getElementById('phone').focus();
+  let buyunPeople;
+  let buchaikuPeople;
+  try {
+    buyunPeople = collectParticipants('Buyun', '補運');
+    buchaikuPeople = collectParticipants('Buchaiku', '補財庫');
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+  if (!buyunPeople.length && !buchaikuPeople.length) {
+    alert('請至少填寫一位補運或補財庫參加者。');
     return;
   }
 
-  // // # * 改了：按鈕鎖定與提示文字，優化電腦/網頁版點擊後的處理體感並避免重複點擊
+  const buyunItems = buyunPeople
+    .map((person, index) => `${index + 1}. ${person.name} 民國${person.year} ${gz(person.year)}`)
+    .join(' ｜ ');
+  const buchaikuItems = buchaikuPeople
+    .map((person, index) => `${index + 1}. ${person.name} 民國${person.year} ${gz(person.year)}`)
+    .join(' ｜ ');
+  const newbieItems = collectNewbieItems();
+  const grandTotal =
+    buyunPeople.length * PRICE.Buyun +
+    buchaikuPeople.length * PRICE.Buchaiku;
+  const lineMessageLines = [
+    `【龍天宮 ${YEAR} 年度 ${REGISTRATION_SHEET_NAME}補運補財庫祈福報名表】`,
+    `聯絡人：${contactNameVal}`,
+    `電話：${phoneVal}`,
+    `地址：${addressVal}`,
+    '────────────'
+  ];
+  [
+    { name: '補運', items: buyunPeople, amount: PRICE.Buyun },
+    { name: '補財庫', items: buchaikuPeople, amount: PRICE.Buchaiku }
+  ].forEach(category => {
+    if (!category.items.length) return;
+    category.items.forEach((person, index) => {
+      lineMessageLines.push(
+        `${index + 1}. ${category.name} ${person.name} 民國${person.year} ${gz(person.year)}`
+      );
+    });
+    lineMessageLines.push(`小計：${category.items.length * category.amount} 元`);
+    lineMessageLines.push('=============');
+  });
+  lineMessageLines.push('新增或更新資料：', ...(newbieItems.length ? newbieItems : ['無']));
+  lineMessageLines.push('────────────', `合計金額：${grandTotal} 元`);
+
+  const requestId = currentSubmissionId || createSubmissionId();
+  currentSubmissionId = requestId;
+  const formData = new URLSearchParams({
+    action: 'submitRegistration',
+    requestId,
+    sheetName: REGISTRATION_SHEET_NAME,
+    contactName: contactNameVal,
+    phone: phoneVal,
+    address: addressVal,
+    total: String(grandTotal),
+    buyunNames: JSON.stringify(buyunPeople),
+    buchaikuNames: JSON.stringify(buchaikuPeople),
+    BuyunItems: buyunItems,
+    BuchaikuItems: buchaikuItems,
+    newbieItems: newbieItems.join(' ｜ ')
+  });
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
-  btn.innerText = "資料傳送中，請稍後...";
-
-  let m=`【龍天宮 ${YEAR} 年度 九月聖誕補運補財庫祈福報名表】\n`;
-
-  m += `聯絡人：${contactNameVal}\n`;
-
-  m += `電話：${phoneVal}\n`;
-
-  m += `────────────\n`;
-
-  let grandTotal=0;
-
-  const categories=[
-    {
-      id:"Buyun",
-      name:"補運",
-      price:PRICE.Buyun
-    },
-    {
-      id:"Buchaiku",
-      name:"補財庫",
-      price:PRICE.Buchaiku
-    }
-  ];
-
-  // ===== 補運、補財庫 =====
-  categories.forEach(cat=>{
-
-    const items=document.querySelectorAll(`#${cat.id} .item`);
-
-    let categoryTotal=0;
-
-    let index=1;
-
-    items.forEach(item=>{
-
-      const name=item.querySelector(".n")?.value?.trim();
-
-      const year=item.querySelector(".y")?.value?.trim();
-
-      if(!name || !year) return;
-
-      m += `${index}. ${cat.name} ${name} 民國${year} ${gz(year)}\n`;
-
-      categoryTotal += cat.price;
-
-      index++;
-
-    });
-
-    if(categoryTotal>0){
-
-      m += `小計：${categoryTotal} 元\n`;
-
-      m += `=============\n`;
-
-      grandTotal += categoryTotal;
-
-    }
-
-  });
-
-  // ===== 新增資料 =====
-  m += `新增或更新資料：\n`;
-
-  document.querySelectorAll("#newbie .item")
-  .forEach((item,idx)=>{
-
-    const type=item.querySelector(".t")?.value;
-
-    const name=item.querySelector(".n")?.value?.trim();
-
-    const address=item.querySelector(".Ad")?.value?.trim();
-
-    const lunar=item.querySelector(".l")?.value?.trim();
-
-    const time=item.querySelector(".time")?.value?.trim();
-
-    const items=item.querySelector(".items")?.value?.trim();
-
-    if(name && lunar){
-
-      m += `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}\n`;
-
-    }
-
-  });
-
-  m += `────────────\n`;
-
-  m += `合計金額：${grandTotal} 元`;
-
-  // // # * 改了：確保宣告完整，並搭配完整的 URL 編碼傳給 @813bpsag 官方帳號
-  const lineUrl = "https://line.me/R/oaMessage/@813bpsag/?" + encodeURIComponent(m);
-
-  // ===== Google Sheet =====
-  let formData=new URLSearchParams();
-
-  // # * 11171200 分六月聖誕和九月聖誕：指定寫入的工作表名稱（六月聖誕 / 九月聖誕）
-  formData.append(
-    'sheetName',
-    '九月聖誕'
-  );
-
-  formData.append(
-    'contactName',
-    contactNameVal
-  );
-
-  formData.append(
-    'phone',
-    phoneVal
-  );
-
-  formData.append(
-    'total',
-    grandTotal
-  );
-
-  // ===== 補運 =====
-  let BuyunItems='';
-
-  document.querySelectorAll("#Buyun .item")
-  .forEach((item,idx)=>{
-
-    const name=item.querySelector(".n")?.value?.trim();
-
-    const year=item.querySelector(".y")?.value?.trim();
-
-    if(name && year){
-
-      BuyunItems +=
-      `${idx+1}. ${name} 民國${year} ${gz(year)}   `;
-
-    }
-
-  });
-
-  formData.append('BuyunItems',BuyunItems);
-
-  // ===== 補財庫 =====
-  let BuchaikuItems='';
-
-  document.querySelectorAll("#Buchaiku .item")
-  .forEach((item,idx)=>{
-
-    const name=item.querySelector(".n")?.value?.trim();
-
-    const year=item.querySelector(".y")?.value?.trim();
-
-    if(name && year){
-
-      BuchaikuItems +=
-      `${idx+1}. ${name} 民國${year} ${gz(year)}   `;
-
-    }
-
-  });
-
-  formData.append('BuchaikuItems',BuchaikuItems);
-
-  // ===== 新增資料 =====
-  let newbieItems='';
-
-  document.querySelectorAll("#newbie .item")
-  .forEach((item,idx)=>{
-
-    const type=item.querySelector(".t")?.value || '';
-
-    const name=item.querySelector(".n")?.value?.trim();
-
-    const address=item.querySelector(".Ad")?.value?.trim();
-
-    const lunar=item.querySelector(".l")?.value?.trim();
-
-    const time=item.querySelector(".time")?.value?.trim();
-
-    const items=item.querySelector(".items")?.value?.trim();
-
-    if(name && lunar){
-
-      newbieItems +=
-      `${idx+1}. [${type}] 姓名：${name} 地址：${address} 農曆：${lunar} 時辰：${time} 項目：${items}   `;
-
-    }
-
-  });
-
-  formData.append('newbieItems',newbieItems);
-
-  // ===== 傳送到 Google Sheet =====
-
-fetch(
-  'https://script.google.com/macros/s/AKfycbzECX5P4m7aonZbMfevkqsoOXldsUmJ8V-3qxiOOnTlwmCuZY7ZE1Hrr0AvEyb6xtJ5/exec',
-  {
-    method:'POST',
-    body:formData
+  btn.innerText = '資料傳送中，請稍後...';
+
+  const lineTab = window.open('about:blank', '_blank');
+  if (!lineTab) {
+    currentSubmissionId = '';
+    checkContactValidation();
+    alert('瀏覽器封鎖了 LINE 視窗，請允許此網站開啟彈出視窗後再送出。');
+    return;
   }
-)
-.then(r=>r.text())
-.then(res=>{
-  console.log(res);
+  lineTab.document.open();
+  lineTab.document.write(`<!doctype html><html lang="zh-TW"><head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>龍天宮聖誕補運補財庫報名</title>
+    <style>
+      *{box-sizing:border-box}html,body{min-height:100%;margin:0}
+      body{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f5f5;color:#8B0000;font-family:"Microsoft JhengHei",sans-serif;text-align:center}
+      p{margin:0;font-size:clamp(24px,6vw,36px);font-weight:700;line-height:1.5;animation:pulse 1.4s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.68;transform:scale(1.035)}}
+      @media(prefers-reduced-motion:reduce){p{animation:none}}
+    </style>
+  </head><body><main role="status" aria-live="polite"><p>報名資料傳送中，完成後將開啟 LINE…</p></main></body></html>`);
+  lineTab.document.close();
 
-  alert("資料已送出");
+  let result;
+  try {
+    try {
+      await fetch(GAS_WEB_APP_URL_GM_TS_ND, {
+        method: 'POST',
+        mode: 'no-cors',
+        body: formData
+      });
+    } catch (error) {
+      const uncertainError = new Error(`無法確認送出結果：${error.message}`);
+      uncertainError.pendingSubmission = true;
+      throw uncertainError;
+    }
+    result = await waitForSubmission(requestId);
+    if (result.status !== 'success') {
+      throw new Error(result.message || '報名資料寫入失敗。');
+    }
+  } catch (error) {
+    if (!lineTab.closed) lineTab.close();
+    if (!error.pendingSubmission) currentSubmissionId = '';
+    console.error(error);
+    alert(`報名未確認成功：${error.message}`);
+    checkContactValidation();
+    return;
+  }
 
-  // // # * 改了：改用 window.location.href 跳轉代替 window.open，解決手機與電腦瀏覽器阻擋彈出視窗問題
-  window.location.href = lineUrl;
-})
-.catch(err=>{
-  console.error(err);
-  alert("送出失敗");
-
-  // // # * 改了：若發生錯誤時還原按鈕狀態
-  btn.disabled = false;
-  btn.innerText = "送出並傳送 LINE";
-});
+  currentSubmissionId = '';
+  registrationCompleted = true;
+  btn.innerText = '報名已成功，請回首頁';
+  const receiptMessage = `\n收據編號：${result.receiptNo}\n收據 PDF：${result.pdfUrl}`;
+  const lineUrl =
+    `https://line.me/R/oaMessage/@813bpsag/?${encodeURIComponent(`${lineMessageLines.join('\n')}${receiptMessage}`)}`;
+  if (result.telegramStatus !== 'success') {
+    alert(
+      `報名資料已寫入${REGISTRATION_SHEET_NAME}報名表及收入表。\n` +
+      `收據編號：${result.receiptNo}\n` +
+      `Telegram 通知未成功：${result.telegramError || '請聯絡廟方確認。'}`
+    );
+  }
+  if (lineTab.closed) {
+    alert('報名已成功，但 LINE 暫存視窗已關閉；將改由目前頁面開啟 LINE。');
+    window.location.href = lineUrl;
+    return;
+  }
+  try {
+    lineTab.location.href = lineUrl;
+  } catch (error) {
+    console.error('報名已成功，但無法將暫存視窗導向 LINE。', error);
+    alert('報名成功；無法開啟 LINE 暫存視窗，將改由目前頁面開啟 LINE。');
+    window.location.href = lineUrl;
+  }
 }
+
+loadRegistrationConfig();
+checkContactValidation();
 </script>
 
 </body>

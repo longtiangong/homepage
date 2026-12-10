@@ -255,3 +255,35 @@ Apps Script「專案設定 → 指令碼屬性」設定：
 可選分頁名稱屬性：`SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`。首次建立 PDF 前，在 Apps Script 編輯器以部署帳號執行 `authorizeMarchDriveAccess` 以授予 Drive 建立檔案權限；網頁應用程式部署時選「以我執行」。PDF 設為「知道連結的任何人可檢視」，內容含姓名及地址，請確認接受此存取方式。報名送出後先由 GAS 確認工作表與收據成功建立，再開啟官方 LINE 預填訊息；LINE 訊息仍須由報名者確認傳送。
 
 > **⚠️ 注意（三月聖誕報名與 LINE）：** 三月聖誕採用祭改頁（`1Jigai.html`）相同的流程，手機與網頁版都會在送出時立即開啟暫存分頁，顯示 24px 至 36px 的自適應大字及輕微脈動等待提示（尊重系統的「減少動態效果」設定）；GAS 確認成功後，該分頁再導向 LINE 預填訊息，原報名頁的按鈕會顯示「報名已成功，請回首頁」。若瀏覽器封鎖彈出視窗，需允許此網站開啟彈出視窗後再送出；彈窗被封鎖時不會提交報名。LINE App 是否自動開啟取決於裝置及瀏覽器設定，訊息仍須由報名者確認傳送。
+
+## 六月、九月聖誕報名、收入表與收據整合
+
+`5Shendan_June.html` 與 `8Shendan_September.html` 共用既有 `GAS/ShendanJunSep.gs`，以報名月份分別寫入 `SHEET_JUNE_SHENDAN_ID`、`SHEET_SEPTEMBER_SHENDAN_ID` 指定的試算表及其「六月聖誕」／「九月聖誕」工作表。每筆報名依參加者人數和收入科目表金額計算，寫入收入表、建立每日流水號收據及 A5 直式收執聯／存根聯 PDF；PDF 含 QR Code，可開啟該收據 PDF。LINE 預填訊息與 Telegram 通知都會帶收據編號及 PDF 連結。
+
+部署時請**更新既有六月／九月聖誕 Apps Script 專案中的 `ShendanJunSep.gs` 原檔內容，不要另建替代 `.gs` 檔案**；同一 Apps Script 專案只能保留一組 `doGet`／`doPost` 入口。於「專案設定 → 指令碼屬性」設定下列值，實際 ID 與憑證只放在 Apps Script，不要提交至 Git：
+
+| 指令碼屬性 | 用途 |
+| --- | --- |
+| `GAS_WEB_APP_URL_GM_TS_ND` | 六月／九月聖誕 Apps Script `/exec` 網址 |
+| `GAS_API_KEY` | 可依需要存放；目前公開報名端點不以此金鑰驗證請求，也不會傳至瀏覽器 |
+| `SHEET_INCOME_ID` | 收入表試算表 ID |
+| `SHEET_CATEGORY_ID` | 收入科目金額試算表 ID |
+| `SHEET_JUNE_SHENDAN_ID` | 六月聖誕報名試算表 ID |
+| `SHEET_SEPTEMBER_SHENDAN_ID` | 九月聖誕報名試算表 ID |
+| `SHEET_BELIEVER_ID` | 信徒資料總表試算表 ID |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot token |
+| `TELEGRAM_CHAT_ID` | Telegram 通知對象 |
+| `RECEIPT_PDF_FOLDER_ID` | 收據 PDF 存放資料夾 ID |
+
+報名頁為靜態頁面，無法直接讀取 Apps Script 指令碼屬性；兩頁內的 `GAS_WEB_APP_URL_GM_TS_ND` 網址須與指令碼屬性相同。報名工作表分別使用七欄標題：`時間、聯絡人、電話、補運、補財庫、新增/更新、總金額`。收入科目金額工作表需有 `科目、規格、金額(元)` 標題列及下列資料，金額由該表載入並由 GAS 再驗證：
+
+| 科目 | 規格 | 金額(元) |
+| --- | --- | ---: |
+| 補運 | 六月補運 | 300 |
+| 補運 | 九月補運 | 300 |
+| 補財庫 | 六月補財庫 | 300 |
+| 補財庫 | 九月補財庫 | 300 |
+
+收入表使用既有收據系統欄位順序：`收據編號、開立時間、姓名、地址、辦理項目、科目、規格、金額(元)、選項人數、系統備註、經手人備註、PDF連結、收入日期、經手人`。首次建立收據前，請在 Apps Script 編輯器以部署帳號執行 `authorizeJunSepDriveAccess` 授予指定資料夾建立檔案權限，再部署網頁應用程式（選「以我執行」）並更新 `/exec` 部署版本。可選擇以 `SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`、`SHEET_JUNE_SHENDAN_TAB`、`SHEET_SEPTEMBER_SHENDAN_TAB` 指定各試算表分頁名稱；未設定時使用程式指定的預設分頁或目前分頁。信徒資料總表需使用 A 欄手機、D 欄姓名，並有「地址」或「住址」標題。
+
+> **⚠️ 注意（六月／九月聖誕地址查詢、報名與收據）：** 地址查詢端點可由公開報名頁呼叫，會以姓名及手機精確比對信徒資料總表並回傳地址；知道這兩項資料的人可查詢地址，請先確認此隱私風險符合廟方要求。收據 PDF 設為「知道連結的任何人可檢視」，且含姓名與地址，請確認接受此存取方式。`GAS_API_KEY` 不會傳給瀏覽器，也不會驗證公開端點，不能視為存取控制。送出時瀏覽器會開啟暫存分頁，待 GAS 確認報名、收入紀錄及收據 PDF 建立後才切換至 LINE；若封鎖彈出視窗，報名不會送出。LINE 訊息仍須由報名者確認傳送。Telegram 未設定或發送失敗時，報名及收據仍完成，但報名頁會提示通知未成功。
