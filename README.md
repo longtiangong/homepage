@@ -181,3 +181,31 @@ Apps Script「專案設定 → 指令碼屬性」設定：
 首次建立 PDF 前，在 Apps Script 編輯器以部署帳號執行 `authorizePuduDriveAccess` 以授予 Drive 建立檔案權限；網頁應用程式部署時選「以我執行」。PDF 設為「知道連結的任何人可檢視」，內容含姓名與地址，請確認接受此存取方式。
 
 普度頁會在送出按鈕的同步點擊期間先開啟暫存分頁，待 GAS 確認資料寫入成功後再導向官方 LINE OA 預填訊息；等待期間顯示手機自適應的大字脈動提示（支援減少動態效果設定）。若瀏覽器封鎖彈出視窗，需允許後重送。此作法不保證每台裝置都會自動開啟 LINE App。
+
+## 三月聖誕全家補運報名、收入表與收據整合
+
+`4Shendanfamily.html` 使用既有的 `GAS/Shendanfamily.gs`，提交後會寫入原本綁定試算表的「三月聖誕全家補運」工作表及收入表，並產生每日流水號收據與 A5 直式「收執聯／存根聯」PDF。PDF 兩聯皆含可開啟 PDF 的 QR Code；收入表保存 PDF 連結。LINE 訊息與 Telegram 通知附收據編號及 PDF 連結，不附 QR Code 連結。
+
+部署前，請用此處更新後的 `GAS/Shendanfamily.gs` **取代原 Apps Script 專案中同名檔案的內容**，不要把它另加成新 `.gs` 檔案；同一 Apps Script 專案只能保留一組 `doGet`／`doPost` 入口。再於「專案設定 → 指令碼屬性」設定下列值。屬性值勿提交至 Git 或寫入 HTML：
+
+| 指令碼屬性 | 用途 |
+| --- | --- |
+| `GAS_WEB_APP_URL_BYBCK_MARCH` | 三月聖誕 Apps Script 的 `/exec` 網址 |
+| `GAS_API_KEY` | 存放 API 金鑰；目前公開報名端點不以此金鑰驗證請求，也不會傳至瀏覽器 |
+| `SHEET_INCOME_ID` | 收入表試算表 ID |
+| `SHEET_CATEGORY_ID` | 收入科目金額試算表 ID |
+| `SHEET_BELIEVER_ID` | 信徒資料總表試算表 ID |
+| `TELEGRAM_BOT_TOKEN` | Telegram Bot token |
+| `TELEGRAM_CHAT_ID` | Telegram 通知對象 |
+| `RECEIPT_PDF_FOLDER_ID` | 收據 PDF 存放資料夾 ID |
+
+`4Shendanfamily.html` 是靜態頁面，無法直接讀取 Apps Script 指令碼屬性；頁面中的 `GAS_WEB_APP_URL_BYBCK_MARCH` 網址必須與指令碼屬性完全相同。報名金額由收入科目金額工作表讀取並由 GAS 再驗證，工作表需有 `科目、規格、金額(元)` 標題列及以下資料列：
+
+- 科目：`補運`，規格：`三月補運`，金額：`1500`
+- 科目：`補財庫`，規格：`三月補財庫`，金額：`300`
+
+三月聖誕報名表需有「三月聖誕全家補運」工作表，欄位為時間、聯絡人、電話、全家補運、補財庫、新增/更新、總金額。收入表需使用既有收據系統欄位順序：`收據編號、開立時間、姓名、地址、辦理項目、科目、規格、金額(元)、選項人數、系統備註、經手人備註、PDF連結、收入日期、經手人`；初始經手人備註為「未收」。同一筆報名會合併寫成一張收入收據，科目及規格依參加項目以換行分列。
+
+信徒資料總表使用 A 欄手機、D 欄姓名，並須有「地址」或「住址」標題；報名頁以姓名及手機精確比對後帶入地址，也可手動修改。此地址查詢端點供公開報名頁使用，知道姓名及手機的人可直接查詢地址，部署前請確認此存取方式符合信徒資料隱私要求。此公開報名端點不使用 `GAS_API_KEY` 驗證，金鑰不會放入 HTML 或傳給瀏覽器；請勿把金鑰當作公開端點的存取控制。
+
+可選分頁名稱屬性：`SHEET_INCOME_TAB`、`SHEET_CATEGORY_TAB`、`SHEET_BELIEVER_TAB`。首次建立 PDF 前，在 Apps Script 編輯器以部署帳號執行 `authorizeMarchDriveAccess` 以授予 Drive 建立檔案權限；網頁應用程式部署時選「以我執行」。PDF 設為「知道連結的任何人可檢視」，內容含姓名及地址，請確認接受此存取方式。報名送出後先由 GAS 確認工作表與收據成功建立，再開啟官方 LINE 預填訊息；LINE 訊息仍須由報名者確認傳送。
