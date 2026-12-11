@@ -46,7 +46,7 @@ python3 -m http.server 8000
 
 | 檔案 | 活動 |
 | --- | --- |
-| `1Jigai.html` | 祭改及補財庫 |
+| `1Jigai.html` | 祭改 |
 | `2Guangming.html` | 光明燈、太歲與平安年斗 |
 | `3Jinxiang_South.html` | 南巡進香 |
 | `4Shendanfamily.html` | 三月聖誕全家補運及補財庫 |
@@ -54,6 +54,19 @@ python3 -m http.server 8000
 | `6Pudu.html` | 七月普度 |
 | `7Jinxiang_North.html` | 北巡進香 |
 | `8Shendan_September.html` | 九月聖誕補運及補財庫 |
+
+### 對應GAS和Google Sheet檔案
+
+| 檔案 | 活動 |`GAS.gs` | Google Sheet |
+| --- | --- | --- | --- | 
+| `1Jigai.html` | 祭改 | `Jigaisu.gs` | Jigai祭改報名表 |
+| `2Guangming.html` | 光明燈、太歲與平安年斗 | `GMTSND.gs` | Guangming光明燈太歲年斗報名表 |
+| `3Jinxiang_South.html` | 南巡進香 | `JinxiangSN.gs` | Jinxiang進香報名表 |
+| `4Shendanfamily.html` | 三月聖誕全家補運及補財庫 | `Shendanfamily.gs` | Shendan三月全家補運補財庫報名表 |
+| `5Shendan_June.html` | 六月聖誕補運及補財庫 | `ShendanJunSep.gs` | Shendan個人補運補財庫報名表 |
+| `6Pudu.html` | 七月普度 | `Pudu.gs` | Pudu普度報名表 |
+| `7Jinxiang_North.html` | 北巡進香 | `JinxiangSN.gs` | Jinxiang進香報名表 |
+| `8Shendan_September.html` | 九月聖誕補運及補財庫 | `ShendanJunSep.gs` | Shendan個人補運補財庫報名表 |
 
 ### 其他檔案
 
