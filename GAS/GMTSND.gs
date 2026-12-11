@@ -757,7 +757,7 @@ function submitRegistration_(data) {
       receiptNo,
       qrUrl,
       pdfUrl: pdfFile.getUrl(),
-      count: totalCount,
+      count: items.length,
       totalAmount,
       telegramStatus: telegramResult.status,
       telegramError: telegramResult.message || ""
