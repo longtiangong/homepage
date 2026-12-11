@@ -270,19 +270,26 @@ function submitRegistration_(data) {
     if (newbieItems) {
       details.push(`新增/更新：${newbieItems}`);
     }
-    const subjectLines = [];
-    const specificationLines = [];
-    if (buyunPeople.length) {
-      subjectLines.push(SETTINGS.categories.Buyun.subject);
-      specificationLines.push(SETTINGS.categories.Buyun.specification);
-    }
-    if (buchaikuPeople.length) {
-      subjectLines.push(SETTINGS.categories.Buchaiku.subject);
-      specificationLines.push(SETTINGS.categories.Buchaiku.specification);
-    }
+    const receiptCategories = [
+      {
+        ...SETTINGS.categories.Buyun,
+        count: buyunPeople.length,
+        amount: buyunPeople.length * amounts.Buyun
+      },
+      {
+        ...SETTINGS.categories.Buchaiku,
+        count: buchaikuPeople.length,
+        amount: buchaikuPeople.length * amounts.Buchaiku
+      }
+    ].filter(category => category.count > 0);
+    const subjectLines = receiptCategories.map(category => category.subject);
+    const specificationLines = receiptCategories.map(category => category.specification);
+    const categoryCounts = receiptCategories.map(category => category.count).join("\n");
     const receiptNo = createReceiptNo_(incomeSheet, now);
     const receiptUrl = buildReceiptQrUrl_(config.webAppUrl, receiptNo);
-    const systemNote = `三月聖誕報名：補運${buyunPeople.length}人、補財庫${buchaikuPeople.length}人`;
+    const systemNote = receiptCategories.map(category =>
+      `${category.subject}${category.specification}人數${category.count}人金額為${category.amount.toLocaleString("en-US")}元`
+    ).join("\n");
     const pdfFile = createRegistrationPdf_(config.receiptFolderId, {
       receiptNo,
       issuedAt,
@@ -291,8 +298,9 @@ function submitRegistration_(data) {
       subjects: subjectLines.join("\n"),
       specifications: specificationLines.join("\n"),
       totalAmount,
-      count: participants.length,
+      count: categoryCounts,
       details: details.join("\n"),
+      systemNote,
       qrUrl: receiptUrl
     });
 
@@ -318,8 +326,8 @@ function submitRegistration_(data) {
         subjectLines.join("\n"),
         specificationLines.join("\n"),
         totalAmount,
-        participants.length,
-        `${systemNote}\n${details.join("\n")}`,
+        categoryCounts,
+        systemNote,
         "未收",
         pdfFile.getUrl(),
         formatDate_(now),
@@ -616,6 +624,7 @@ function createRegistrationPdf_(folderId, receipt) {
     ["詳細內容", receipt.details],
     ["收到金額", `NT$ ${Number(receipt.totalAmount).toLocaleString("en-US")}`],
     ["選項人數", receipt.count],
+    ["系統備註", receipt.systemNote],
     ["經手人", "LTG官方Line"],
     ["經手人備註", "未收款"]
   ];

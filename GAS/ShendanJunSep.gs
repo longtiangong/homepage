@@ -450,20 +450,28 @@ function submitRegistration_(data) {
     if (buyunItems) details.push(`補運：${buyunItems}`);
     if (buchaikuItems) details.push(`補財庫：${buchaikuItems}`);
     if (newbieItems) details.push(`新增/更新：${newbieItems}`);
-    const subjects = [];
-    const specifications = [];
-    if (buyunPeople.length) {
-      subjects.push("補運");
-      specifications.push(month.buyunSpecification);
-    }
-    if (buchaikuPeople.length) {
-      subjects.push("補財庫");
-      specifications.push(month.buchaikuSpecification);
-    }
+    const receiptCategories = [
+      {
+        subject: "補運",
+        specification: month.buyunSpecification,
+        count: buyunPeople.length,
+        amount: buyunPeople.length * unitAmounts.Buyun
+      },
+      {
+        subject: "補財庫",
+        specification: month.buchaikuSpecification,
+        count: buchaikuPeople.length,
+        amount: buchaikuPeople.length * unitAmounts.Buchaiku
+      }
+    ].filter(category => category.count > 0);
+    const subjects = receiptCategories.map(category => category.subject);
+    const specifications = receiptCategories.map(category => category.specification);
+    const categoryCounts = receiptCategories.map(category => category.count).join("\n");
     const receiptNo = createReceiptNo_(incomeSheet, now);
     const qrUrl = buildReceiptQrUrl_(config.webAppUrl, receiptNo);
-    const systemNote =
-      `${month.eventTitle}：補運${buyunPeople.length}人、補財庫${buchaikuPeople.length}人`;
+    const systemNote = receiptCategories.map(category =>
+      `${category.subject}${category.specification}人數${category.count}人金額為${category.amount.toLocaleString("en-US")}元`
+    ).join("\n");
     const pdfFile = createRegistrationPdf_(config.receiptFolderId, {
       eventTitle: month.eventTitle,
       receiptNo,
@@ -474,7 +482,7 @@ function submitRegistration_(data) {
       specifications: specifications.join("\n"),
       details: details.join("\n"),
       totalAmount,
-      count: participants.length,
+      count: categoryCounts,
       systemNote,
       qrUrl
     });
@@ -489,7 +497,7 @@ function submitRegistration_(data) {
       incomeSheet.appendRow([
         receiptNo, issuedAt, participants[0].name, address, "收入",
         subjects.join("\n"), specifications.join("\n"), totalAmount,
-        participants.length, `${systemNote}\n${details.join("\n")}`,
+        categoryCounts, systemNote,
         "未收", pdfFile.getUrl(), formatDate_(now), "LTG官方Line"
       ]);
       incomeRow = incomeSheet.getLastRow();
