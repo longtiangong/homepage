@@ -552,19 +552,30 @@ function buildRegistrationDetails_(items) {
   return { groupedItems, detailLines };
 }
 
-function buildReceiptCategories_(items) {
+function buildReceiptCategories_(items, unitAmounts) {
   const categories = [];
-  const seen = {};
+  const categoriesByKey = {};
   items.forEach(item => {
     const category = SETTINGS.categories[item.categoryId];
     const specification = category.specificationFromType
       ? item.type
       : category.specification;
     const key = `${category.subject}\u0000${specification}`;
-    if (!seen[key]) {
-      seen[key] = true;
-      categories.push({ subject: category.subject, specification });
+    if (!categoriesByKey[key]) {
+      categoriesByKey[key] = {
+        subject: category.subject,
+        specification,
+        count: 0,
+        amount: 0
+      };
+      categories.push(categoriesByKey[key]);
     }
+    categoriesByKey[key].count += 1;
+    categoriesByKey[key].amount += getCategoryUnitPrice_(
+      item.categoryId,
+      item.type,
+      unitAmounts
+    );
   });
   return categories;
 }
@@ -616,13 +627,15 @@ function submitRegistration_(data) {
     ensureRegistrationHeaders_(registrationSheet);
 
     const { groupedItems, detailLines } = buildRegistrationDetails_(items);
-    const receiptCategories = buildReceiptCategories_(items);
+    const receiptCategories = buildReceiptCategories_(items, unitAmounts);
     const subjects = receiptCategories.map(category => category.subject);
     const specifications = receiptCategories.map(category => category.specification);
-    const totalCount = items.length;
+    const categoryCounts = receiptCategories.map(category => category.count).join("\n");
     const receiptNo = createReceiptNo_(incomeSheet, now);
     const qrUrl = buildReceiptQrUrl_(config.webAppUrl, receiptNo);
-    const systemNote = `正月光明燈太歲年斗報名${totalCount}項，金額${totalAmount}元`;
+    const systemNote = receiptCategories.map(category =>
+      `${category.subject}${category.specification}人數${category.count}人金額為${category.amount.toLocaleString("en-US")}元`
+    ).join("\n");
     const details = [
       ...detailLines,
       newbieItems ? `新增/更新：${newbieItems}` : ""
@@ -636,7 +649,7 @@ function submitRegistration_(data) {
       specifications: specifications.join("\n"),
       details,
       totalAmount,
-      count: totalCount,
+      count: categoryCounts,
       systemNote,
       qrUrl
     });
@@ -672,8 +685,8 @@ function submitRegistration_(data) {
         subjects.join("\n"),
         specifications.join("\n"),
         totalAmount,
-        totalCount,
-        `${systemNote}\n${details}`,
+        categoryCounts,
+        systemNote,
         "未收",
         pdfFile.getUrl(),
         formatDate_(now),
