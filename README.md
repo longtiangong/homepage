@@ -30,7 +30,7 @@ python3 -m http.server 8000
 
 ### 首頁及資訊頁
 
-| 檔案 | 內容 |
+| 檔案 | 內容 | Google Sheet |
 | --- | --- |
 | `index.html` | 首頁、年度活動列表、近期活動公告、聯絡方式與主要導覽 |
 | `Yange.html` | 龍天宮沿革 |
@@ -40,7 +40,7 @@ python3 -m http.server 8000
 | `Join.html` | 社群與 LINE 聯絡方式；目前首頁導覽中的連結已停用 |
 | `FoundingDeities.html` | 開基神明資訊；目前未連結於首頁 |
 | `OilLamp.html` | 油燈介紹；目前未連結於首頁 |
-| `InternalAffairs.html` | 宮內業務及庫存管理系統連結；目前未連結於首頁 |
+| `InternalAffairs.html` | 宮內業務及庫存管理系統連結；目前未連結於首頁 | 行政系統密碼及AdminPortal |
 
 ### 活動報名頁
 
