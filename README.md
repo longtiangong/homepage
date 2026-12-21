@@ -40,7 +40,7 @@ python3 -m http.server 8000
 | `Join.html` | 社群與 LINE 聯絡方式；目前首頁導覽中的連結已停用 |
 | `FoundingDeities.html` | 開基神明資訊；目前未連結於首頁 |
 | `OilLamp.html` | 油燈介紹；目前未連結於首頁 |
-| `InternalAffairs.html` | 宮內業務及庫存管理系統連結；目前未連結於首頁 | 行政系統密碼及AdminPortal |
+| `InternalAffairs.html` | 行政系統 | 行政系統密碼及AdminPortal |
 
 ### 活動報名頁
 
