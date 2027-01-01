@@ -22,10 +22,10 @@ h1 {
 .news-title .highlight-red {
   color: #d92b2b; /* 或直接寫 red */
 }
-/* .news-desc a {
+.news-desc a {
   color: #1877f2; /* Facebook 藍，也可改成你網站的主色 */
   text-decoration: none; /* 移除預設底線 */
-} */
+}
 
 .news-desc a:hover {
   text-decoration: underline; /* 滑鼠移上去時顯示底線 */
